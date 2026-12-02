@@ -1,0 +1,35 @@
+{
+  "name": "toolora-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test:phase2": "node tests/phase2.test.mjs",
+    "test:phase3": "node tests/phase3.test.mjs",
+    "test:phase4": "node tests/phase4.test.mjs",
+    "test:phase5": "node tests/phase5.test.mjs",
+    "test:phase6": "node tests/phase6.test.mjs",
+    "test:media": "node tests/media-batch-a.test.mjs && node tests/media-batch-b.test.mjs && node tests/media-batch-c.test.mjs",
+    "test:all": "npm run test:phase2 && npm run test:phase3 && npm run test:phase4 && npm run test:phase5 && npm run test:phase6 && npm run test:media"
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "bullmq": "^5.30.4",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "file-type": "^19.6.0",
+    "helmet": "^8.0.0",
+    "ioredis": "^5.4.2",
+    "multer": "^1.4.5-lts.1",
+    "pg": "^8.13.1",
+    "sharp": "^0.33.5",
+    "uuid": "^11.0.4",
+    "zod": "^3.24.1"
+  }
+}

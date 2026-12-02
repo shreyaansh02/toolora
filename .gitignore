@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+server/node_modules/
+
+# Python virtual environment & caches
+server/.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Production build
+dist/
+
+# Environment secrets
+.env
+.env.local
+server/.env
+
+# Temporary uploaded/output files & local metadata
+server/storage/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
