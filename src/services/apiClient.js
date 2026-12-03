@@ -1,6 +1,6 @@
 // REST API client connecting Toolora frontend to Express backend (/api/*)
 
-const API_BASE = '/api';
+const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
 async function parseJsonResponse(res) {
   let body = null;
