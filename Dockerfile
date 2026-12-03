@@ -18,6 +18,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY index.html vite.config.js tailwind.config.js postcss.config.js ./
+COPY public ./public
+COPY scripts ./scripts
 COPY src ./src
 RUN npm run build
 

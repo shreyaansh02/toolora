@@ -66,6 +66,11 @@ export async function createApp({ enableScheduler = true } = {}) {
   app.use('/api/image', imageRouter);
   app.use('/api', mediaRouter);
 
+  // Google Search Console ownership verification file
+  app.get('/google3712b538aa10d2d8.html', (_req, res) => {
+    res.type('text/html').send('google-site-verification: google3712b538aa10d2d8.html');
+  });
+
   // Serve built frontend bundle (dist/) in production (e.g. on Render)
   const distDir = path.resolve(config.serverRoot, '..', 'dist');
   const distIndex = path.join(distDir, 'index.html');
