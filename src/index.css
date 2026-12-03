@@ -67,3 +67,18 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes hero-cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.hero-typing-cursor {
+  animation: hero-cursor-blink 0.9s step-end infinite;
+}

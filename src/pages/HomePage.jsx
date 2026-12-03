@@ -1,11 +1,89 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import HeroUploadWorkspace from '../components/HeroUploadWorkspace';
 import ToolCard from '../components/ToolCard';
 import { FAQ_ITEMS, POPULAR_TOOLS, TOOL_CATEGORIES } from '../data/toolsCatalog';
 
+const HERO_LINE_1 = 'Every File Tool You Need.';
+const HERO_LINE_2 = 'In One Place.';
+
+function TypingCursor({ fading }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-block w-[2.5px] sm:w-[3px] h-[0.86em] align-[-0.08em] ml-[2px] rounded-full bg-current transition-opacity duration-300 ${
+        fading ? 'opacity-0' : 'hero-typing-cursor'
+      }`}
+    />
+  );
+}
+
 export default function HomePage() {
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
+  const [line1Count, setLine1Count] = useState(0);
+  const [line2Count, setLine2Count] = useState(0);
+  const [showLine2, setShowLine2] = useState(false);
+  const [cursorFading, setCursorFading] = useState(false);
+  const [cursorRemoved, setCursorRemoved] = useState(false);
+
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      setLine1Count(HERO_LINE_1.length);
+      setShowLine2(true);
+      setLine2Count(HERO_LINE_2.length);
+      setCursorRemoved(true);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const timers = [];
+
+    const schedule = (fn, delay) => {
+      const id = window.setTimeout(() => {
+        if (!cancelled) fn();
+      }, delay);
+      timers.push(id);
+    };
+
+    setLine1Count(0);
+    setLine2Count(0);
+    setShowLine2(false);
+    setCursorFading(false);
+    setCursorRemoved(false);
+
+    const line1StepMs = 42;
+    const pauseBetweenLinesMs = 480;
+    const line2StepMs = 48;
+
+    for (let i = 1; i <= HERO_LINE_1.length; i += 1) {
+      schedule(() => setLine1Count(i), i * line1StepMs);
+    }
+
+    const line1EndMs = HERO_LINE_1.length * line1StepMs;
+    const line2StartMs = line1EndMs + pauseBetweenLinesMs;
+
+    schedule(() => {
+      setShowLine2(true);
+    }, line2StartMs);
+
+    for (let j = 1; j <= HERO_LINE_2.length; j += 1) {
+      schedule(() => setLine2Count(j), line2StartMs + j * line2StepMs);
+    }
+
+    const line2EndMs = line2StartMs + HERO_LINE_2.length * line2StepMs;
+    schedule(() => setCursorFading(true), line2EndMs + 220);
+    schedule(() => setCursorRemoved(true), line2EndMs + 540);
+
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
 
   const toggleFaq = (idx) => {
     setOpenFaqIndex((prev) => (prev === idx ? null : idx));
@@ -38,9 +116,28 @@ export default function HomePage() {
           </Link>
 
           {/* Hero Heading */}
-          <h1 className="font-headline-xl-mobile text-headline-xl-mobile sm:font-headline-xl sm:text-headline-xl max-w-4xl text-on-surface font-semibold tracking-tight leading-tight mb-5">
-            Every File Tool You Need. <br className="hidden sm:inline" />
-            <span className="text-primary-container">In One Place.</span>
+          <h1
+            aria-label={`${HERO_LINE_1} ${HERO_LINE_2}`}
+            className="relative font-headline-xl-mobile text-headline-xl-mobile sm:font-headline-xl sm:text-headline-xl max-w-4xl text-on-surface font-semibold tracking-tight leading-tight mb-5"
+          >
+            <span aria-hidden="true" className="invisible select-none block">
+              {HERO_LINE_1} <br className="hidden sm:inline" />
+              <span className="text-primary-container">{HERO_LINE_2}</span>
+            </span>
+            <span aria-hidden="true" className="absolute inset-0 block">
+              {HERO_LINE_1.slice(0, line1Count)}
+              {!showLine2 && !cursorRemoved && <TypingCursor fading={cursorFading} />}
+              {showLine2 && (
+                <>
+                  {' '}
+                  <br className="hidden sm:inline" />
+                  <span className="text-primary-container">
+                    {HERO_LINE_2.slice(0, line2Count)}
+                    {!cursorRemoved && <TypingCursor fading={cursorFading} />}
+                  </span>
+                </>
+              )}
+            </span>
           </h1>
           <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mb-10">
             Convert, compress, edit and orchestrate your files effortlessly. High-performance utilities directly inside your browser without installing anything.
