@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: toolora
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MAX_FILE_SIZE_MB
+        value: "200"
+      - key: TEMP_FILE_TTL_MINUTES
+        value: "60"

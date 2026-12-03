@@ -1,0 +1,9 @@
+node_modules
+server/node_modules
+server/.venv
+server/storage
+dist
+.git
+.env
+server/.env
+*.log

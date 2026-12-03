@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -35,13 +37,14 @@ export async function createApp({ enableScheduler = true } = {}) {
 
   app.use(
     helmet({
+      contentSecurityPolicy: false,
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
 
   app.use(
     cors({
-      origin: config.corsOrigin === '*' ? true : [config.corsOrigin, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+      origin: true,
       credentials: true,
     })
   );
@@ -62,6 +65,17 @@ export async function createApp({ enableScheduler = true } = {}) {
   app.use('/api/pdf', pdfRouter);
   app.use('/api/image', imageRouter);
   app.use('/api', mediaRouter);
+
+  // Serve built frontend bundle (dist/) in production (e.g. on Render)
+  const distDir = path.resolve(config.serverRoot, '..', 'dist');
+  const distIndex = path.join(distDir, 'index.html');
+  if (fs.existsSync(distIndex)) {
+    app.use(express.static(distDir));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api')) return next();
+      return res.sendFile(distIndex);
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
