@@ -80,12 +80,12 @@ export default function HeroUploadWorkspace() {
   const recommendedTool = getToolById(recommendedToolId);
 
   return (
-    <div className="w-full max-w-4xl bg-surface-container-lowest rounded-2xl shadow-xl shadow-surface-dim/40 p-3 sm:p-5 relative transition-all duration-300">
+    <div className="w-full max-w-4xl bg-paper border-2 border-ink shadow-[6px_6px_0px_#141413] p-4 sm:p-6 relative transition-all">
       {/* Quick Action Presets */}
-      <div className="flex items-center justify-between pb-3 px-2 flex-wrap gap-2">
+      <div className="flex items-center justify-between pb-4 border-b border-rule flex-wrap gap-2">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1 sm:pb-0">
-          <span className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mr-1 shrink-0">
-            Presets:
+          <span className="font-mono text-xs text-ink-muted uppercase tracking-wider mr-1 shrink-0">
+            PRESETS:
           </span>
           {HERO_PRESETS.map((preset) => {
             const isSelected = activePreset === preset.id;
@@ -96,25 +96,21 @@ export default function HeroUploadWorkspace() {
                 onClick={() => handlePresetClick(preset.id)}
                 className={`${
                   preset.hideOnXs ? 'hidden sm:inline-flex' : 'flex'
-                } px-2.5 py-1 rounded-lg font-body-sm text-body-sm transition-colors items-center gap-1 active:scale-95 shrink-0 ${
+                } px-2.5 py-1 border font-mono text-xs transition-colors items-center gap-1.5 shrink-0 cursor-pointer ${
                   isSelected
-                    ? 'bg-primary-fixed text-primary font-medium ring-1 ring-primary/30'
-                    : 'bg-surface-container-low hover:bg-surface-container text-on-surface'
+                    ? 'bg-signal text-on-signal border-ink'
+                    : 'bg-desk hover:bg-desk-dim text-ink border-ink/30 hover:border-ink'
                 }`}
               >
-                <span className={`material-symbols-outlined text-[15px] ${preset.iconClass}`}>
-                  {preset.icon}
-                </span>
+                <span className="material-symbols-outlined text-[15px]">{preset.icon}</span>
                 {preset.label}
               </button>
             );
           })}
         </div>
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-tertiary" />
-          <span className="font-label-sm text-label-sm text-tertiary font-medium">
-            {backendHealth ? 'Backend API Connected' : 'Local Engine Active'}
-          </span>
+        <div className="inline-flex items-center gap-1.5 font-mono text-xs text-sage bg-sage-tint px-2.5 py-1 border border-sage/30">
+          <span className="h-1.5 w-1.5 rounded-full bg-sage" />
+          <span>{backendHealth ? 'READY · FREE & PRIVATE' : 'READY · PRIVATE'}</span>
         </div>
       </div>
 
@@ -134,10 +130,10 @@ export default function HeroUploadWorkspace() {
           if (e.currentTarget === e.target) setIsDragging(false);
         }}
         onDrop={handleDrop}
-        className={`relative group rounded-xl border-[1.5px] border-dashed transition-all duration-200 py-12 px-6 flex flex-col items-center justify-center cursor-pointer shadow-inner ${
+        className={`relative mt-4 group ruled-lines border border-dashed transition-all duration-200 py-10 px-6 flex flex-col items-center justify-center cursor-pointer ${
           isDragging
-            ? 'border-primary-container ring-2 ring-primary bg-surface-container'
-            : 'border-outline-variant/70 bg-surface-container-low/70 hover:bg-surface-container-low'
+            ? 'border-signal bg-desk-dim/60'
+            : 'border-ink/50 hover:border-ink'
         }`}
       >
         <input
@@ -154,28 +150,28 @@ export default function HeroUploadWorkspace() {
             }
           }}
         />
-        <div className="w-16 h-16 rounded-2xl bg-surface-container-lowest shadow-md flex items-center justify-center text-primary-container group-hover:scale-105 group-hover:shadow-lg transition-transform mb-4">
-          <span className="material-symbols-outlined text-[36px]">
-            {uploading ? 'hourglass_top' : 'cloud_upload'}
+        <div className="w-14 h-14 bg-paper border border-ink flex items-center justify-center text-signal group-hover:scale-105 transition-transform mb-4">
+          <span className="material-symbols-outlined text-[30px]">
+            {uploading ? 'hourglass_top' : 'upload_file'}
           </span>
         </div>
-        <div className="flex flex-col items-center gap-1 mb-5">
-          <p className="font-headline-md text-headline-md text-on-surface font-semibold">
+        <div className="flex flex-col items-center gap-1 mb-5 text-center">
+          <p className="font-serif text-3xl text-ink">
             {uploading
               ? `Uploading & validating files (${uploadProgress}%)…`
               : isDragging
-              ? 'Release to upload files into sandbox'
+              ? 'Release to drop files into workspace'
               : 'Drag and drop your files here'}
           </p>
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            or select files directly from your computer
+          <p className="font-sans text-sm text-ink-muted">
+            or select files directly from your computer (up to 200 MB per file)
           </p>
         </div>
 
         {uploading && (
-          <div className="w-full max-w-sm h-1.5 rounded-full bg-surface-container overflow-hidden mb-5">
+          <div className="w-full max-w-sm h-2 bg-desk border border-ink overflow-hidden mb-5">
             <div
-              className="h-full bg-primary-container transition-all duration-150"
+              className="h-full bg-signal transition-all duration-150"
               style={{ width: `${uploadProgress}%` }}
             />
           </div>
@@ -186,15 +182,15 @@ export default function HeroUploadWorkspace() {
             type="button"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-container text-on-primary font-body-md text-body-md font-medium shadow-md hover:bg-primary disabled:opacity-60 transition-all active:scale-[0.98]"
+            className="inline-flex items-center gap-2 px-6 py-2.5 bg-signal hover:bg-signal-hover text-on-signal border border-ink shadow-[3px_3px_0px_#141413] font-sans text-sm font-semibold disabled:opacity-60 transition-colors cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[20px]">add_circle</span>
+            <span className="material-symbols-outlined text-[18px]">add_circle</span>
             <span>{uploading ? 'Uploading…' : 'Choose Files'}</span>
           </button>
           <button
             type="button"
             onClick={() => setCloudModalProvider('Google Drive')}
-            className="px-3.5 py-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
+            className="px-3.5 py-2.5 bg-paper hover:bg-desk-dim border border-ink text-ink transition-colors cursor-pointer"
             title="Google Drive Integration"
             aria-label="Google Drive Integration"
           >
@@ -203,7 +199,7 @@ export default function HeroUploadWorkspace() {
           <button
             type="button"
             onClick={() => setCloudModalProvider('Dropbox')}
-            className="px-3.5 py-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors"
+            className="px-3.5 py-2.5 bg-paper hover:bg-desk-dim border border-ink text-ink transition-colors cursor-pointer"
             title="Dropbox Integration"
             aria-label="Dropbox Integration"
           >
@@ -212,13 +208,13 @@ export default function HeroUploadWorkspace() {
         </div>
 
         {/* Format Pills Bar */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 mt-8 max-w-xl relative z-30">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 mt-7 max-w-xl relative z-30">
           {HERO_FORMAT_PILLS.map((fmt) => (
             <button
               key={fmt}
               type="button"
               onClick={() => navigate(`/all-tools-directory?q=${encodeURIComponent(fmt)}`)}
-              className="px-2 py-0.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm font-medium transition-colors"
+              className="px-2 py-0.5 bg-paper hover:bg-desk-dim border border-rule hover:border-ink text-ink-muted hover:text-ink font-mono text-[11px] transition-colors cursor-pointer"
             >
               {fmt}
             </button>
@@ -226,24 +222,24 @@ export default function HeroUploadWorkspace() {
           <button
             type="button"
             onClick={() => setFormatsModalOpen(true)}
-            className="px-2 py-0.5 rounded bg-surface-container-high hover:bg-primary-fixed text-primary font-label-sm text-label-sm font-semibold transition-colors"
+            className="px-2 py-0.5 bg-desk hover:bg-desk-dim border border-ink text-signal font-mono text-[11px] font-bold transition-colors cursor-pointer"
           >
-            +40 More
+            +40 MORE
           </button>
         </div>
       </div>
 
       {/* Upload Validation Error Banner */}
       {uploadError && (
-        <div className="mt-3 p-3.5 rounded-xl bg-error-container text-on-error-container flex items-center justify-between gap-3 text-left">
+        <div className="mt-4 p-3.5 bg-primary-fixed border-2 border-signal text-signal-hover flex items-center justify-between gap-3 text-left">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-[18px] shrink-0">error</span>
-            <span className="font-body-sm font-medium">{uploadError}</span>
+            <span className="font-sans text-xs font-semibold">{uploadError}</span>
           </div>
           <button
             type="button"
             onClick={() => setUploadError('')}
-            className="p-1 rounded hover:bg-on-error-container/10"
+            className="p-1 hover:bg-signal/10 cursor-pointer"
             aria-label="Dismiss error"
           >
             <span className="material-symbols-outlined text-[16px]">close</span>
@@ -251,16 +247,16 @@ export default function HeroUploadWorkspace() {
         </div>
       )}
 
-      {/* Inline Staged Files Tray — appears ONLY after user stages files */}
+      {/* Inline Staged Files Tray */}
       {stagedFiles.length > 0 && (
-        <div className="mt-3 p-4 rounded-xl bg-surface-container-low/90 border border-outline-variant/40 text-left">
+        <div className="mt-4 p-4 bg-desk border-2 border-ink text-left">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[18px]">inventory_2</span>
-              <span className="font-body-md font-semibold text-on-surface">
+              <span className="material-symbols-outlined text-signal text-[18px]">inventory_2</span>
+              <span className="font-sans text-sm font-semibold text-ink">
                 Staged Files ({stagedFiles.length})
               </span>
-              <span className="font-label-sm text-on-surface-variant tabular-nums">
+              <span className="font-mono text-xs text-ink-muted tabular-nums">
                 {formatBytes(stagedFiles.reduce((acc, f) => acc + f.size, 0))}
               </span>
             </div>
@@ -268,14 +264,14 @@ export default function HeroUploadWorkspace() {
               <button
                 type="button"
                 onClick={clearFiles}
-                className="px-2.5 py-1 rounded-lg text-body-sm text-on-surface-variant hover:text-error hover:bg-error-container/40 transition-colors"
+                className="px-2.5 py-1 border border-rule bg-paper text-xs font-mono text-ink-muted hover:text-signal hover:border-signal transition-colors cursor-pointer"
               >
-                Purge Now
+                PURGE NOW
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/upload-studio')}
-                className="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-sm font-medium transition-colors"
+                className="px-3 py-1.5 border border-ink bg-paper hover:bg-desk-dim text-ink font-sans text-xs font-semibold transition-colors cursor-pointer"
               >
                 Open Upload Studio
               </button>
@@ -283,7 +279,7 @@ export default function HeroUploadWorkspace() {
                 <button
                   type="button"
                   onClick={() => navigate(`/tool/${recommendedTool.id}`)}
-                  className="px-3.5 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-body-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+                  className="px-3.5 py-1.5 bg-signal hover:bg-signal-hover text-on-signal border border-ink font-sans text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>Continue to {recommendedTool.name}</span>
                   <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
@@ -296,36 +292,36 @@ export default function HeroUploadWorkspace() {
             {stagedFiles.map((item) => (
               <div
                 key={item.id}
-                className="h-11 px-3 rounded-lg bg-surface-container-lowest flex items-center justify-between gap-3 shadow-sm"
+                className="h-11 px-3 bg-paper border border-ink/30 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   {item.previewUrl ? (
                     <img
                       src={item.previewUrl}
                       alt={item.name}
-                      className="w-7 h-7 rounded object-cover shrink-0"
+                      className="w-7 h-7 border border-ink/30 object-cover shrink-0"
                     />
                   ) : (
-                    <span className="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm shrink-0">
+                    <span className="px-1.5 py-0.5 bg-desk border border-ink/30 text-ink font-mono text-[10px] shrink-0">
                       {item.ext}
                     </span>
                   )}
-                  <span className="font-body-sm font-medium text-on-surface truncate">
+                  <span className="font-mono text-xs font-bold text-ink truncate">
                     {item.name}
                   </span>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="hidden md:inline font-label-sm text-outline tabular-nums">
+                  <span className="hidden md:inline font-mono text-[11px] text-ink-muted tabular-nums">
                     SHA-256: {item.sha256.slice(0, 12)}…
                   </span>
-                  <span className="font-label-sm text-on-surface-variant tabular-nums">
+                  <span className="font-mono text-xs text-ink-muted tabular-nums">
                     {formatBytes(item.size)}
                   </span>
                   {item.downloadUrl && (
                     <a
                       href={item.downloadUrl}
                       download={item.name}
-                      className="text-primary hover:text-primary-container p-1 rounded"
+                      className="text-signal hover:text-signal-hover p-1"
                       title="Download verified file"
                     >
                       <span className="material-symbols-outlined text-[16px]">download</span>
@@ -334,7 +330,7 @@ export default function HeroUploadWorkspace() {
                   <button
                     type="button"
                     onClick={() => removeFile(item.id)}
-                    className="text-on-surface-variant hover:text-error p-1 rounded transition-colors"
+                    className="text-ink-muted hover:text-signal p-1 transition-colors cursor-pointer"
                     aria-label={`Remove ${item.name}`}
                   >
                     <span className="material-symbols-outlined text-[16px]">close</span>
@@ -347,19 +343,19 @@ export default function HeroUploadWorkspace() {
       )}
 
       {/* Privacy & Security Footnote */}
-      <div className="pt-4 px-2 flex flex-col sm:flex-row items-center justify-between text-on-surface-variant font-body-sm text-body-sm gap-2">
-        <div className="flex items-center gap-1.5 text-tertiary font-medium">
-          <span className="material-symbols-outlined text-[16px]">lock</span>
-          <span>256-Bit SSL End-to-End Encrypted</span>
+      <div className="pt-4 mt-4 border-t border-rule flex flex-col sm:flex-row items-center justify-between text-ink-muted font-mono text-[11px] gap-2">
+        <div className="flex items-center gap-1.5 text-sage font-bold">
+          <span className="material-symbols-outlined text-[15px]">lock</span>
+          <span>256-BIT SSL ENCRYPTED</span>
         </div>
         <div className="flex items-center gap-4 flex-wrap justify-center">
           <span className="flex items-center gap-1">
-            <span className="material-symbols-outlined text-[16px] text-outline">timer</span>
-            <span>Purged automatically after 60 min</span>
+            <span className="material-symbols-outlined text-[15px]">timer</span>
+            <span>AUTO-DELETED IN 60 MIN</span>
           </span>
           <span className="flex items-center gap-1">
-            <span className="material-symbols-outlined text-[16px] text-outline">verified_user</span>
-            <span>Zero-Log Sandbox</span>
+            <span className="material-symbols-outlined text-[15px]">verified_user</span>
+            <span>NO WATERMARKS · PRIVATE</span>
           </span>
         </div>
       </div>

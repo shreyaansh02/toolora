@@ -25,7 +25,7 @@ export const POPULAR_TOOLS = [
     icon: 'compress',
     badge: '90% Ratio',
     badgeVariant: 'primary',
-    footerTag: 'Smart Engine',
+    footerTag: 'SMART SHRINK',
     accent: 'primary',
     category: 'pdf',
     categoryPath: '/pdf-tools',
@@ -219,17 +219,17 @@ export const ADDITIONAL_TOOLS = [
     id: 'insert-images-into-pdf',
     name: 'Insert Images into PDF Pages',
     description:
-      'Overlay logos, signatures, watermarks, or graphic stamps directly onto existing PDF pages.',
+      'Overlay logos, signatures, watermarks, or graphic stamps directly onto existing PDF pages or images with visual drag-and-drop placement.',
     icon: 'layers',
     badge: 'Overlay Stamp',
     badgeVariant: 'neutral',
-    footerTag: 'PDF + OVERLAY',
+    footerTag: 'PDF / IMG + OVERLAY',
     accent: 'primary',
     category: 'pdf',
     categoryPath: '/pdf-tools',
     engine: 'local',
     backendOp: 'insert-images-into-pdf',
-    accept: '.pdf,application/pdf',
+    accept: '.pdf,application/pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
     multiple: false,
   },
   {
@@ -253,17 +253,17 @@ export const ADDITIONAL_TOOLS = [
     id: 'sign-redact-pdf',
     name: 'Sign & Redact PDF',
     description:
-      'Apply drawn or image signatures and clean visual stamps directly onto sensitive PDF documents.',
+      'Apply drawn or image signatures and clean visual stamps directly onto PDFs or images with manual drag-and-drop placement.',
     icon: 'draw',
-    badge: 'Backend Ready',
+    badge: 'Visual Editor',
     badgeVariant: 'neutral',
-    footerTag: 'PDF STAMP',
+    footerTag: 'SIGN & STAMP',
     accent: 'primary',
     category: 'pdf',
     categoryPath: '/pdf-tools',
     engine: 'local',
     aliasOf: 'insert-images-into-pdf',
-    accept: '.pdf,application/pdf',
+    accept: '.pdf,application/pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp',
     multiple: false,
   },
   {
@@ -290,7 +290,7 @@ export const ADDITIONAL_TOOLS = [
     icon: 'document_scanner',
     badge: '50+ Langs',
     badgeVariant: 'neutral',
-    footerTag: 'OCR ENGINE',
+    footerTag: 'OCR TEXT',
     accent: 'primary-container',
     category: 'document',
     categoryPath: '/document-tools',
@@ -733,16 +733,16 @@ export const TOOL_CATEGORIES = [
   },
   {
     id: 'audio',
-    title: 'Audio Engine',
+    title: 'Audio Tools',
     countLabel: '14+ Utilities',
     description:
-      'Trim, adjust sample rates, clean background noise, and convert lossless audio files in real time.',
+      'Trim, merge, convert, and compress audio files with interactive waveforms.',
     icon: 'graphic_eq',
     iconBgClass: 'bg-surface-container-high',
     iconTextClass: 'text-on-surface',
     badgeTextClass: 'text-on-surface-variant',
     hoverTextClass: 'hover:text-on-surface',
-    ctaLabel: 'Open Audio Engine',
+    ctaLabel: 'Open Audio Tools',
     ctaPath: '/all-tools-directory?category=audio',
     links: [
       { label: 'Video to Audio Extractor', to: '/tool/video-to-audio' },
@@ -755,7 +755,7 @@ export const TOOL_CATEGORIES = [
     title: 'Video Toolkit',
     countLabel: '16+ Utilities',
     description:
-      'Fast browser-based WebAssembly video transcoding, clipping, and GIF conversions.',
+      'Fast video compressing, merging, clipping, and GIF conversions right in your browser.',
     icon: 'movie',
     iconBgClass: 'bg-surface-container-high',
     iconTextClass: 'text-primary-container',
@@ -780,17 +780,17 @@ export const FAQ_ITEMS = [
   {
     question: 'What happens to my uploaded files after processing?',
     answer:
-      'Security is at the heart of Toolora. As soon as you complete your download, you can click "Delete Now" for instant purging. Otherwise, our ephemeral storage worker systematically shreds and overwrites files after exactly 60 minutes.',
+      'Your privacy comes first. As soon as you finish downloading, click "Delete Now" to wipe your file immediately. Otherwise, all temporary files are automatically deleted after 60 minutes.',
   },
   {
     question: 'What are the file size limits?',
     answer:
-      'You can process individual files up to 2GB in size, which easily handles 99.9% of PDFs, high-resolution scans, multi-page presentations, and audio files directly in your browser.',
+      'You can process large PDFs, high-resolution photos, presentations, audio tracks, and video clips directly in your browser without installing any software.',
   },
   {
-    question: 'Can I convert documents directly in my browser offline?',
+    question: 'Do I need to sign up or install anything?',
     answer:
-      'Yes! Many of our tools, including PDF Page Reordering, Image Crop/Resize, and EXIF Metadata Stripping, execute 100% locally via WebAssembly (WASM). Your files never even touch a remote server.',
+      'No sign-up and no downloads required. Every Toolora tool works right inside your browser on Mac, Windows, iPhone, or Android.',
   },
 ];
 

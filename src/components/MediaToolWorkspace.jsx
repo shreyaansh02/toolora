@@ -125,7 +125,16 @@ const TOOL_CONFIG = {
   },
 };
 
-function SortableMediaItem({ item, index, total, onMove, onRemove }) {
+function SortableMediaItem({
+  item,
+  index,
+  total,
+  onMove,
+  onRemove,
+  isAudioMerger = false,
+  onToggleTrim,
+  onUpdateTrim,
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
   });
@@ -133,63 +142,173 @@ function SortableMediaItem({ item, index, total, onMove, onRemove }) {
     transform: CSS.Transform.toString(transform),
     transition,
   };
+
+  const fullDur = item.waveform?.duration || item.duration || 0;
+  const trimStart = Number(item.trimStart ?? 0);
+  const trimEnd = Number(item.trimEnd ?? fullDur);
+  const keptDur = Math.max(0, trimEnd - trimStart);
+  const isCropped = fullDur > 0 && (trimStart > 0.05 || trimEnd < fullDur - 0.05);
+
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`min-h-[48px] px-3 py-2 rounded-xl border flex items-center justify-between gap-3 bg-surface-container-lowest transition-shadow ${
-        isDragging ? 'border-primary shadow-md ring-2 ring-primary/20 z-10' : 'border-outline-variant/30'
+      className={`border-2 bg-paper transition-shadow ${
+        isDragging ? 'border-signal shadow-[4px_4px_0px_#B83700] z-10' : 'border-ink'
       }`}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          className="p-1 rounded text-outline hover:text-on-surface cursor-grab active:cursor-grabbing shrink-0"
-          title="Drag to reorder"
-        >
-          <span className="material-symbols-outlined text-[18px]">drag_indicator</span>
-        </button>
-        <span className="w-6 h-6 rounded-md bg-surface-container text-primary font-label-sm font-semibold flex items-center justify-center shrink-0 tabular-nums">
-          {index + 1}
-        </span>
-        <div className="min-w-0">
-          <p className="font-body-sm font-medium text-on-surface truncate">{item.name}</p>
-          <p className="font-label-sm text-outline tabular-nums">
-            {formatBytes(item.size)}
-            {item.duration ? ` • ${item.duration.toFixed(1)}s` : ''}
-          </p>
+      <div className="min-h-[52px] px-3 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            className="p-1 text-ink-muted hover:text-ink cursor-grab active:cursor-grabbing shrink-0"
+            title="Drag to reorder"
+          >
+            <span className="material-symbols-outlined text-[18px]">drag_indicator</span>
+          </button>
+          <span className="w-6 h-6 bg-desk border border-ink text-signal font-mono text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
+            {index + 1}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-xs font-bold text-ink truncate">{item.name}</p>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-muted tabular-nums">
+              <span>{formatBytes(item.size)}</span>
+              {fullDur > 0 && <span>· {fullDur.toFixed(1)}s full</span>}
+              {isAudioMerger && fullDur > 0 && (
+                <span
+                  className={`px-1.5 py-0.5 border ${
+                    isCropped
+                      ? 'bg-sage-tint border-sage/40 text-sage font-bold'
+                      : 'bg-desk border-rule text-ink-muted'
+                  }`}
+                >
+                  {isCropped
+                    ? `CROPPED: ${trimStart.toFixed(1)}s → ${trimEnd.toFixed(1)}s (${keptDur.toFixed(1)}s)`
+                    : `FULL CLIP (${keptDur.toFixed(1)}s)`}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isAudioMerger && (
+            <button
+              type="button"
+              onClick={() => onToggleTrim(item.id)}
+              className={`px-2.5 py-1 border border-ink font-mono text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                item.trimOpen
+                  ? 'bg-signal text-on-signal'
+                  : 'bg-desk hover:bg-desk-dim text-ink'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[14px]">graphic_eq</span>
+              <span>{item.trimOpen ? 'HIDE WAVEFORM' : 'CROP AUDIO'}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={index === 0}
+            onClick={() => onMove(index, -1)}
+            className="w-7 h-7 flex items-center justify-center border border-rule bg-desk hover:border-ink disabled:opacity-30 cursor-pointer"
+            title="Move up"
+          >
+            <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
+          </button>
+          <button
+            type="button"
+            disabled={index === total - 1}
+            onClick={() => onMove(index, 1)}
+            className="w-7 h-7 flex items-center justify-center border border-rule bg-desk hover:border-ink disabled:opacity-30 cursor-pointer"
+            title="Move down"
+          >
+            <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onRemove(item.id)}
+            className="w-7 h-7 flex items-center justify-center border border-rule bg-desk hover:border-signal hover:text-signal cursor-pointer"
+            title="Remove"
+          >
+            <span className="material-symbols-outlined text-[16px]">delete</span>
+          </button>
         </div>
       </div>
-      <div className="flex items-center gap-1 shrink-0">
-        <button
-          type="button"
-          disabled={index === 0}
-          onClick={() => onMove(index, -1)}
-          className="p-1 rounded text-on-surface-variant hover:bg-surface-container disabled:opacity-30"
-          title="Move up"
-        >
-          <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
-        </button>
-        <button
-          type="button"
-          disabled={index === total - 1}
-          onClick={() => onMove(index, 1)}
-          className="p-1 rounded text-on-surface-variant hover:bg-surface-container disabled:opacity-30"
-          title="Move down"
-        >
-          <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onRemove(item.id)}
-          className="p-1 rounded text-on-surface-variant hover:text-error hover:bg-error-container/40"
-          title="Remove"
-        >
-          <span className="material-symbols-outlined text-[16px]">delete</span>
-        </button>
-      </div>
+
+      {/* Expandable Per-Clip Interactive Waveform Cropper */}
+      {isAudioMerger && item.trimOpen && (
+        <div className="px-4 pb-4 pt-3 border-t border-rule bg-desk/60 space-y-3">
+          {item.waveformLoading ? (
+            <div className="py-6 text-center font-mono text-xs text-ink-muted flex items-center justify-center gap-2">
+              <span className="material-symbols-outlined text-[18px] text-signal animate-spin">
+                progress_activity
+              </span>
+              <span>DECODING AUDIO WAVEFORM…</span>
+            </div>
+          ) : item.waveform ? (
+            <InteractiveAudioWaveform
+              audioData={item.waveform}
+              trimStart={trimStart}
+              trimEnd={trimEnd}
+              onChangeRange={(start, end) => onUpdateTrim(item.id, start, end)}
+            />
+          ) : (
+            <p className="font-mono text-xs text-ink-muted">
+              Waveform preview unavailable for this codec — use exact Start / End seconds below.
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="block font-mono text-[11px] text-ink-muted">
+                START (SEC)
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  max={Math.max(0, trimEnd - 0.1)}
+                  value={Number(trimStart.toFixed(2))}
+                  onChange={(e) => {
+                    const nextStart = Math.max(0, Math.min(trimEnd - 0.1, Number(e.target.value) || 0));
+                    onUpdateTrim(item.id, nextStart, trimEnd);
+                  }}
+                  className="mt-1 block w-24 px-2 py-1 precision-input font-mono text-xs text-ink"
+                />
+              </label>
+              <label className="block font-mono text-[11px] text-ink-muted">
+                END (SEC)
+                <input
+                  type="number"
+                  step="0.1"
+                  min={trimStart + 0.1}
+                  max={fullDur || 9999}
+                  value={Number(trimEnd.toFixed(2))}
+                  onChange={(e) => {
+                    const nextEnd = Math.max(
+                      trimStart + 0.1,
+                      Math.min(fullDur || 9999, Number(e.target.value) || fullDur)
+                    );
+                    onUpdateTrim(item.id, trimStart, nextEnd);
+                  }}
+                  className="mt-1 block w-24 px-2 py-1 precision-input font-mono text-xs text-ink"
+                />
+              </label>
+            </div>
+
+            {isCropped && (
+              <button
+                type="button"
+                onClick={() => onUpdateTrim(item.id, 0, fullDur)}
+                className="px-3 py-1.5 bg-paper hover:bg-desk-dim border border-ink font-mono text-[11px] text-ink cursor-pointer"
+              >
+                RESET TO FULL TRACK
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -231,6 +350,8 @@ export default function MediaToolWorkspace({ tool }) {
 
   // Decoded waveform for Audio Cutter
   const [audioWaveform, setAudioWaveform] = useState(null);
+  // Crossfade transition for Audio Merger
+  const [mergeCrossfade, setMergeCrossfade] = useState(0);
 
   const fileInputRef = useRef(null);
   const bgImageInputRef = useRef(null);
@@ -306,7 +427,45 @@ export default function MediaToolWorkspace({ tool }) {
       );
 
       if (tool.multiple) {
-        setFiles((prev) => [...prev, ...uploaded]);
+        const prepared = uploaded.map((item) => ({
+          ...item,
+          trimStart: 0,
+          trimEnd: item.duration || 0,
+          waveform: null,
+          waveformLoading: effectiveId === 'audio-merger' && Boolean(item.file),
+          trimOpen: effectiveId === 'audio-merger',
+        }));
+        setFiles((prev) => [...prev, ...prepared]);
+
+        if (effectiveId === 'audio-merger') {
+          prepared.forEach((item) => {
+            if (!item.file) return;
+            decodeAudioFile(item.file)
+              .then((wf) => {
+                setFiles((prev) =>
+                  prev.map((f) =>
+                    f.id === item.id
+                      ? {
+                          ...f,
+                          waveform: wf,
+                          waveformLoading: false,
+                          duration: f.duration || wf.duration,
+                          trimEnd:
+                            f.trimEnd && f.trimEnd > 0
+                              ? Math.min(f.trimEnd, wf.duration)
+                              : Number(wf.duration.toFixed(2)),
+                        }
+                      : f
+                  )
+                );
+              })
+              .catch(() => {
+                setFiles((prev) =>
+                  prev.map((f) => (f.id === item.id ? { ...f, waveformLoading: false } : f))
+                );
+              });
+          });
+        }
       } else {
         const first = uploaded[0];
         setFiles([first]);
@@ -415,6 +574,16 @@ export default function MediaToolWorkspace({ tool }) {
         setErrorMsg('Please upload at least 2 files to merge.');
         return;
       }
+      if (effectiveId === 'audio-merger') {
+        options = {
+          clips: files.map((f) => ({
+            startTime: Number(f.trimStart ?? 0),
+            endTime: Number(f.trimEnd ?? f.waveform?.duration ?? f.duration ?? 0),
+          })),
+          crossfadeSec: Number(mergeCrossfade) || 0,
+          format: outputFormat,
+        };
+      }
     } else if (effectiveId === 'gif-generator') {
       options = {
         startTime: startTime.trim() || '0',
@@ -477,119 +646,120 @@ export default function MediaToolWorkspace({ tool }) {
   const isCompressor = effectiveId === 'audio-compressor' || effectiveId === 'mp4-compressor';
 
   return (
-    <div className="max-w-5xl mx-auto px-6 lg:px-12 py-10 w-full space-y-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 font-body-sm text-on-surface-variant">
-        <Link to="/" className="hover:text-on-surface transition-colors">
-          Home
-        </Link>
-        <span className="material-symbols-outlined text-[15px]">chevron_right</span>
-        <Link to={tool.categoryPath} className="hover:text-on-surface transition-colors capitalize">
-          {tool.category === 'audio' ? 'Audio Tools' : 'Video Tools'}
-        </Link>
-        <span className="material-symbols-outlined text-[15px]">chevron_right</span>
-        <span className="text-on-surface font-medium">{tool.name}</span>
-      </nav>
-
-      {/* Clean Beginner-Friendly Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30 text-primary flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[26px]">{tool.icon}</span>
-          </div>
-          <div>
-            <h1 className="font-headline-lg-mobile text-headline-lg-mobile sm:font-headline-lg sm:text-headline-lg font-bold text-on-surface tracking-tight">
-              {tool.name}
-            </h1>
-            <p className="font-body-md text-on-surface-variant mt-0.5">{tool.description}</p>
-          </div>
-        </div>
-        <Link
-          to="/all-tools-directory"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-sm font-medium transition-colors w-fit shrink-0"
+    <div className="flex flex-col w-full">
+      {/* Minimal Editorial Tool Header */}
+      <section className="relative overflow-hidden border-b-2 border-ink bg-paper py-10 px-6 lg:px-12">
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          viewBox="0 0 1280 320"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
         >
-          <span className="material-symbols-outlined text-[17px]">apps</span>
-          <span>All Tools</span>
-        </Link>
-      </div>
-
-      {/* Step 1: Upload Card */}
-      <div className="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-body-lg font-semibold text-on-surface">
-            Step 1: {cfg.uploadHeading}
-          </h2>
-          {files.length > 0 && (
-            <button
-              type="button"
-              onClick={handleResetAll}
-              className="font-body-sm text-on-surface-variant hover:text-error transition-colors"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-
-        <div
-          onDragEnter={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={(e) => {
-            e.preventDefault();
-            if (e.currentTarget === e.target) setIsDragging(false);
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            setIsDragging(false);
-            if (e.dataTransfer?.files?.length) handleUploadFiles(e.dataTransfer.files);
-          }}
-          className={`relative rounded-xl border-[1.5px] border-dashed py-9 px-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${
-            isDragging
-              ? 'border-primary-container bg-primary-container/[0.06] ring-2 ring-primary/20'
-              : 'border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low'
-          }`}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={tool.accept}
-            multiple={tool.multiple}
-            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-            onChange={(e) => {
-              if (e.target.files?.length) {
-                handleUploadFiles(e.target.files);
-                e.target.value = '';
-              }
-            }}
+          <circle cx="1140" cy="80" r="180" fill="#F7E6DF" opacity="0.6" />
+          <path
+            d="M-40 280C220 210 460 310 780 230C1020 170 1160 220 1320 180V320H-40V280Z"
+            fill="#F2EFE9"
+            opacity="0.75"
           />
-          <div className="w-12 h-12 rounded-xl bg-surface-container-lowest shadow-sm text-primary-container flex items-center justify-center mb-3">
-            <span className="material-symbols-outlined text-[28px]">
-              {uploading ? 'hourglass_top' : 'cloud_upload'}
+        </svg>
+
+        <div className="relative z-10 max-w-3xl mx-auto text-center flex flex-col items-center gap-3.5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-desk border border-ink/20">
+            <span className="w-2 h-2 rounded-full bg-signal" aria-hidden="true" />
+            <span className="font-mono text-xs text-ink tracking-wider uppercase">
+              {tool.footerTag || (tool.category === 'audio' ? 'AUDIO TOOLS' : 'VIDEO TOOLS')}
             </span>
           </div>
-          <p className="font-body-md font-semibold text-on-surface">
-            {uploading
-              ? `Uploading (${uploadPct}%)…`
-              : files.length > 0 && tool.multiple
-              ? 'Drop more files or click to add'
-              : 'Drag and drop your file here, or click to browse'}
+
+          <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-none tracking-tight text-ink text-balance">
+            {tool.name}
+          </h1>
+
+          <p className="font-sans text-base text-ink-muted max-w-xl leading-relaxed text-pretty">
+            {tool.description}
           </p>
-          <p className="font-body-sm text-on-surface-variant mt-1">{cfg.uploadHint}</p>
-          <button
-            type="button"
-            disabled={uploading}
-            onClick={() => fileInputRef.current?.click()}
-            className="mt-4 relative z-20 px-5 py-2 rounded-lg bg-primary-container hover:bg-primary disabled:opacity-60 text-on-primary font-body-sm font-medium shadow-sm inline-flex items-center gap-1.5"
-          >
-            <span className="material-symbols-outlined text-[18px]">add_circle</span>
-            <span>Browse Device</span>
-          </button>
         </div>
+      </section>
+
+      <div className="max-w-5xl mx-auto py-10 w-full space-y-6">
+        {/* Step 1: Upload Card */}
+        <div className="bg-paper border-2 border-ink shadow-[6px_6px_0px_#141413] p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif text-2xl text-ink">
+              Step 1: {cfg.uploadHeading}
+            </h2>
+            {files.length > 0 && (
+              <button
+                type="button"
+                onClick={handleResetAll}
+                className="font-mono text-xs text-ink-muted hover:text-signal transition-colors cursor-pointer"
+              >
+                CLEAR
+              </button>
+            )}
+          </div>
+
+          <div
+            onDragEnter={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={(e) => {
+              e.preventDefault();
+              if (e.currentTarget === e.target) setIsDragging(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              if (e.dataTransfer?.files?.length) handleUploadFiles(e.dataTransfer.files);
+            }}
+            className={`relative ruled-lines border border-dashed py-9 px-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${
+              isDragging
+                ? 'border-signal bg-desk-dim/60'
+                : 'border-ink/50 hover:border-ink'
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={tool.accept}
+              multiple={tool.multiple}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+              onChange={(e) => {
+                if (e.target.files?.length) {
+                  handleUploadFiles(e.target.files);
+                  e.target.value = '';
+                }
+              }}
+            />
+            <div className="w-12 h-12 bg-desk border border-ink text-signal flex items-center justify-center mb-3">
+              <span className="material-symbols-outlined text-[26px]">
+                {uploading ? 'hourglass_top' : 'library_add'}
+              </span>
+            </div>
+            <p className="font-serif text-2xl text-ink">
+              {uploading
+                ? `Uploading (${uploadPct}%)…`
+                : files.length > 0 && tool.multiple
+                ? 'Drop more files or click to add'
+                : 'Drag and drop your file here, or click to browse'}
+            </p>
+            <p className="font-mono text-[11px] text-ink-muted mt-1">{cfg.uploadHint}</p>
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="mt-4 relative z-20 px-5 py-2.5 bg-signal hover:bg-signal-hover disabled:opacity-60 text-on-signal border border-ink font-sans text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">upload_file</span>
+              <span>Browse Device</span>
+            </button>
+          </div>
 
         {/* Uploaded File Summary / Sortable Merger List */}
         {files.length > 0 && tool.multiple && (
@@ -608,7 +778,7 @@ export default function MediaToolWorkspace({ tool }) {
             }}
           >
             <SortableContext items={files.map((f) => f.id)} strategy={verticalListSortingStrategy}>
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {files.map((item, idx) => (
                   <SortableMediaItem
                     key={item.id}
@@ -617,6 +787,19 @@ export default function MediaToolWorkspace({ tool }) {
                     total={files.length}
                     onMove={handleMove}
                     onRemove={(id) => setFiles((prev) => prev.filter((f) => f.id !== id))}
+                    isAudioMerger={effectiveId === 'audio-merger'}
+                    onToggleTrim={(id) =>
+                      setFiles((prev) =>
+                        prev.map((f) => (f.id === id ? { ...f, trimOpen: !f.trimOpen } : f))
+                      )
+                    }
+                    onUpdateTrim={(id, nextStart, nextEnd) =>
+                      setFiles((prev) =>
+                        prev.map((f) =>
+                          f.id === id ? { ...f, trimStart: nextStart, trimEnd: nextEnd } : f
+                        )
+                      )
+                    }
                   />
                 ))}
               </div>
@@ -1012,8 +1195,92 @@ export default function MediaToolWorkspace({ tool }) {
           </div>
         )}
 
-        {/* Merger Note */}
-        {(effectiveId === 'audio-merger' || effectiveId === 'video-merger') && (
+        {/* Audio Merger Advanced Timeline, Crossfade & Format */}
+        {effectiveId === 'audio-merger' && (
+          <div className="space-y-4">
+            {files.length < 2 ? (
+              <p className="font-sans text-sm text-ink-muted">
+                Upload at least 2 audio tracks above. You can crop each track individually using its waveform, then drag to reorder and merge.
+              </p>
+            ) : (
+              <>
+                {/* Visual Merged Timeline Sequence */}
+                {(() => {
+                  const segments = files.map((f, idx) => {
+                    const dur = f.waveform?.duration || f.duration || 0;
+                    const s = Number(f.trimStart ?? 0);
+                    const e = Number(f.trimEnd ?? dur);
+                    const kept = Math.max(0.1, e - s);
+                    return { id: f.id, idx, name: f.name, kept };
+                  });
+                  const rawTotal = segments.reduce((sum, seg) => sum + seg.kept, 0);
+                  const cfOverlap =
+                    mergeCrossfade > 0 && segments.every((seg) => seg.kept > mergeCrossfade * 1.2)
+                      ? mergeCrossfade * (segments.length - 1)
+                      : 0;
+                  const finalTotal = Math.max(0.1, rawTotal - cfOverlap);
+                  const palette = ['bg-signal text-on-signal', 'bg-ink text-on-signal', 'bg-sage text-on-signal', 'bg-ink-muted text-on-signal'];
+                  return (
+                    <div className="p-4 bg-desk border-2 border-ink space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                        <span className="font-bold text-ink">MERGED OUTPUT TIMELINE</span>
+                        <span className="text-sage font-bold tabular-nums">
+                          {files.length} TRACKS · {finalTotal.toFixed(1)}s TOTAL
+                        </span>
+                      </div>
+                      <div className="w-full h-9 flex border border-ink overflow-hidden bg-paper">
+                        {segments.map((seg, i) => (
+                          <div
+                            key={seg.id}
+                            style={{ width: `${(seg.kept / rawTotal) * 100}%` }}
+                            title={`#${seg.idx + 1} ${seg.name} (${seg.kept.toFixed(1)}s)`}
+                            className={`h-full px-2 flex items-center justify-center font-mono text-[11px] font-bold truncate border-r border-paper/30 last:border-r-0 ${
+                              palette[i % palette.length]
+                            }`}
+                          >
+                            #{seg.idx + 1} ({seg.kept.toFixed(1)}s)
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Output Format & Crossfade Controls */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg">
+                  <label className="block font-mono text-xs text-ink-muted">
+                    OUTPUT FORMAT
+                    <select
+                      value={outputFormat}
+                      onChange={(e) => setOutputFormat(e.target.value)}
+                      className="mt-1.5 w-full px-3 py-2 precision-input font-mono text-xs text-ink"
+                    >
+                      <option value="mp3">MP3 (Universal · 192 kbps)</option>
+                      <option value="wav">WAV (Lossless Studio)</option>
+                      <option value="m4a">M4A / AAC (Apple &amp; Mobile)</option>
+                    </select>
+                  </label>
+                  <label className="block font-mono text-xs text-ink-muted">
+                    TRANSITION / CROSSFADE
+                    <select
+                      value={mergeCrossfade}
+                      onChange={(e) => setMergeCrossfade(Number(e.target.value))}
+                      className="mt-1.5 w-full px-3 py-2 precision-input font-mono text-xs text-ink"
+                    >
+                      <option value={0}>Seamless Cut (0s)</option>
+                      <option value={0.5}>Quick Crossfade (0.5s)</option>
+                      <option value={1}>Smooth Crossfade (1.0s)</option>
+                      <option value={2}>Long Crossfade (2.0s)</option>
+                    </select>
+                  </label>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Video Merger Note */}
+        {effectiveId === 'video-merger' && (
           <p className="font-body-sm text-on-surface-variant">
             {files.length < 2
               ? 'Upload at least 2 files above, then drag to place them in your preferred order.'
@@ -1176,6 +1443,7 @@ export default function MediaToolWorkspace({ tool }) {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

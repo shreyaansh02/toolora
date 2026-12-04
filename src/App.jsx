@@ -37,15 +37,15 @@ function ToastBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-5 right-5 z-[80] max-w-sm px-4 py-3 rounded-xl bg-inverse-surface text-inverse-on-surface shadow-xl flex items-center gap-2.5 font-body-sm"
+      className="fixed bottom-5 right-5 z-[80] max-w-sm px-4 py-3 bg-paper border-2 border-ink shadow-[4px_4px_0px_#141413] text-ink flex items-center gap-2.5 font-mono text-xs"
     >
       <span
         className={`material-symbols-outlined text-[18px] ${
           toast.tone === 'success'
-            ? 'text-tertiary-fixed'
+            ? 'text-sage'
             : toast.tone === 'error'
-            ? 'text-error-container'
-            : 'text-inverse-primary'
+            ? 'text-signal'
+            : 'text-ink'
         }`}
       >
         {toast.tone === 'success' ? 'check_circle' : toast.tone === 'error' ? 'error' : 'info'}
@@ -57,10 +57,10 @@ function ToastBanner() {
 
 function AppShell() {
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface">
+    <div className="min-h-screen flex flex-col drafting-grid text-ink font-sans">
       <ScrollToTop />
       <Navbar />
-      <main className="w-full pt-16 bg-surface flex-1 flex flex-col">
+      <main className="max-w-[1280px] w-full mx-auto px-4 sm:px-8 border-x border-ink/20 bg-desk/70 flex-1 flex flex-col">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/pdf-tools" element={<CategorySuitePage category="pdf" />} />

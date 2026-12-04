@@ -4,7 +4,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|google3712b538aa10d2d8\\.html).*)",
       "destination": "/index.html"
     }
   ]

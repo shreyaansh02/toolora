@@ -16,7 +16,7 @@ export const PDF_OPERATIONS = {
   'reorder-pdf-pages': { pdf: [1, 1], image: [0, 0] },
   'rotate-pdf-pages': { pdf: [1, 1], image: [0, 0] },
   'add-images-to-pdf': { pdf: [1, 1], image: [1, 100] },
-  'insert-images-into-pdf': { pdf: [1, 1], image: [1, 1] },
+  'insert-images-into-pdf': { pdf: [0, 1], image: [1, 2] },
   'replace-pages-with-images': { pdf: [1, 1], image: [1, 200] },
   'compress-pdf': { pdf: [1, 1], image: [0, 0] },
   'pdf-metadata-inspector': { pdf: [1, 1], image: [0, 0] },

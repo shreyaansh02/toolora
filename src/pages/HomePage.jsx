@@ -1,17 +1,97 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import HeroUploadWorkspace from '../components/HeroUploadWorkspace';
-import ToolCard from '../components/ToolCard';
-import { FAQ_ITEMS, POPULAR_TOOLS, TOOL_CATEGORIES } from '../data/toolsCatalog';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ALL_TOOLS, detectRecommendedTool } from '../data/toolsCatalog';
+import { useWorkspace } from '../context/WorkspaceContext';
 
-const HERO_LINE_1 = 'Every File Tool You Need.';
-const HERO_LINE_2 = 'In One Place.';
+const HERO_LINE_1 = 'Drop any file.';
+const HERO_LINE_2 = 'Pick what happens next.';
+
+const EVERYDAY_RECIPES = [
+  {
+    toolId: 'compress-pdf',
+    badge: 'PDF → SMALLER PDF',
+    title: 'Shrink a heavy PDF',
+    icon: 'compress',
+    description:
+      'Makes scanned forms and slide decks small enough to email—without turning text fuzzy.',
+    sampleFile: 'tax-return-2025.pdf',
+    resultText: '14.2 MB → 1.8 MB',
+  },
+  {
+    toolId: 'video-to-audio',
+    badge: 'VIDEO → AUDIO',
+    title: 'Turn a video into MP3',
+    icon: 'graphic_eq',
+    description:
+      'Pulls clean audio out of any phone recording, lecture, or screen capture in seconds.',
+    sampleFile: 'podcast-clip.mov',
+    resultText: '84.0 MB → 6.4 MB',
+  },
+  {
+    toolId: 'image-compressor',
+    badge: 'IMAGE → SMALLER',
+    title: 'Compress photos cleanly',
+    icon: 'photo_size_select_large',
+    description:
+      'Shrinks high-res JPG, PNG, and WebP photos for web forms and email with zero visible blur.',
+    sampleFile: 'product-shot.jpg',
+    resultText: '4.8 MB → 620 KB',
+  },
+  {
+    toolId: 'merge-pdf',
+    badge: 'MERGE → 1 PDF',
+    title: 'Combine pages into one PDF',
+    icon: 'library_add',
+    description:
+      'Stitch separate PDFs or phone photos into a single ordered document ready to send.',
+    sampleFile: '3 receipts',
+    resultText: '1 clean PDF',
+  },
+  {
+    toolId: 'webp-converter',
+    badge: 'IMG → WEBP / JPG',
+    title: 'Convert image formats',
+    icon: 'transform',
+    description:
+      'Turn PNG, JPG, WebP, or AVIF photos into lightweight, universally compatible formats.',
+    sampleFile: 'IMG_4092.png',
+    resultText: 'Universal WebP',
+  },
+  {
+    toolId: 'audio-cutter',
+    badge: 'TRIM → AUDIO CLIP',
+    title: 'Cut & trim an audio file',
+    icon: 'content_cut',
+    description:
+      'Keep only the part of a voice memo or song you need with an interactive waveform.',
+    sampleFile: 'meeting-notes.wav',
+    resultText: '42:10 → 04:15',
+  },
+];
+
+const QUICK_INTENTS = [
+  { label: 'Make a PDF smaller', toolId: 'compress-pdf', badge: 'PDF → SMALLER PDF' },
+  { label: 'Turn video into MP3', toolId: 'video-to-audio', badge: 'MP4 / MOV → MP3' },
+  { label: 'Merge PDFs', toolId: 'merge-pdf', badge: 'MANY → 1 PDF' },
+  { label: 'Compress image', toolId: 'image-compressor', badge: 'JPG / PNG → SMALLER' },
+  { label: 'PDF to Word', toolId: 'pdf-to-word', badge: 'PDF → DOCX' },
+];
+
+const CATEGORY_PILLS = [
+  { id: 'all', label: 'ALL' },
+  { id: 'pdf', label: 'PDF' },
+  { id: 'image', label: 'IMAGES' },
+  { id: 'video', label: 'VIDEO' },
+  { id: 'audio', label: 'AUDIO' },
+  { id: 'document', label: 'DOCS' },
+  { id: 'academic', label: 'ACADEMIC' },
+];
 
 function TypingCursor({ fading }) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-block w-[2.5px] sm:w-[3px] h-[0.86em] align-[-0.08em] ml-[2px] rounded-full bg-current transition-opacity duration-300 ${
+      className={`inline-block w-[2.5px] sm:w-[3px] h-[0.82em] align-[-0.06em] ml-[3px] bg-current transition-opacity duration-300 ${
         fading ? 'opacity-0' : 'hero-typing-cursor'
       }`}
     />
@@ -19,7 +99,15 @@ function TypingCursor({ fading }) {
 }
 
 export default function HomePage() {
-  const [openFaqIndex, setOpenFaqIndex] = useState(null);
+  const navigate = useNavigate();
+  const { addFiles, uploading, showToast } = useWorkspace();
+  const fileInputRef = useRef(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [activeIntent, setActiveIntent] = useState(QUICK_INTENTS[0]);
+
+  // Hero typing animation state
   const [line1Count, setLine1Count] = useState(0);
   const [line2Count, setLine2Count] = useState(0);
   const [showLine2, setShowLine2] = useState(false);
@@ -42,7 +130,6 @@ export default function HomePage() {
 
     let cancelled = false;
     const timers = [];
-
     const schedule = (fn, delay) => {
       const id = window.setTimeout(() => {
         if (!cancelled) fn();
@@ -56,20 +143,17 @@ export default function HomePage() {
     setCursorFading(false);
     setCursorRemoved(false);
 
-    const line1StepMs = 42;
-    const pauseBetweenLinesMs = 480;
-    const line2StepMs = 48;
+    const line1StepMs = 38;
+    const pauseMs = 420;
+    const line2StepMs = 36;
 
     for (let i = 1; i <= HERO_LINE_1.length; i += 1) {
       schedule(() => setLine1Count(i), i * line1StepMs);
     }
 
     const line1EndMs = HERO_LINE_1.length * line1StepMs;
-    const line2StartMs = line1EndMs + pauseBetweenLinesMs;
-
-    schedule(() => {
-      setShowLine2(true);
-    }, line2StartMs);
+    const line2StartMs = line1EndMs + pauseMs;
+    schedule(() => setShowLine2(true), line2StartMs);
 
     for (let j = 1; j <= HERO_LINE_2.length; j += 1) {
       schedule(() => setLine2Count(j), line2StartMs + j * line2StepMs);
@@ -85,44 +169,99 @@ export default function HomePage() {
     };
   }, []);
 
-  const toggleFaq = (idx) => {
-    setOpenFaqIndex((prev) => (prev === idx ? null : idx));
+  const categoryCounts = useMemo(() => {
+    const counts = { all: ALL_TOOLS.length };
+    ALL_TOOLS.forEach((t) => {
+      counts[t.category] = (counts[t.category] || 0) + 1;
+    });
+    return counts;
+  }, []);
+
+  const filteredTools = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return ALL_TOOLS.filter((tool) => {
+      const catMatch = selectedCategory === 'all' || tool.category === selectedCategory;
+      if (!catMatch) return false;
+      if (!q) return true;
+      return (
+        tool.name.toLowerCase().includes(q) ||
+        tool.description.toLowerCase().includes(q) ||
+        (tool.footerTag || '').toLowerCase().includes(q) ||
+        tool.category.toLowerCase().includes(q)
+      );
+    });
+  }, [searchQuery, selectedCategory]);
+
+  const handleHeroFilePicked = async (e) => {
+    const files = e.target.files;
+    if (!files?.length) return;
+    try {
+      const added = await addFiles(files);
+      if (added.length > 0) {
+        const recId = detectRecommendedTool(added.map((f) => ({ name: f.name, type: f.type })));
+        showToast(
+          `Loaded ${added.length} file${added.length > 1 ? 's' : ''}. Opening workspace…`,
+          'success'
+        );
+        navigate(`/tool/${recId || activeIntent.toolId}`);
+      }
+    } catch {
+      // Error surfaced via toast in WorkspaceContext
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const target = document.getElementById('directory');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   return (
     <div className="flex flex-col w-full">
-      {/* Subtle Gradient Ambience Layer */}
-      <div className="relative w-full overflow-hidden isolate">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[480px] bg-gradient-to-b from-primary-fixed/30 via-secondary-fixed/15 to-transparent blur-3xl pointer-events-none -z-10" />
+      {/* Section 1: Hero Workbench */}
+      <section className="relative overflow-hidden border-b-2 border-ink bg-paper py-16 lg:py-24 px-6 lg:px-12">
+        {/* Abstract Organic Background Shapes */}
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          viewBox="0 0 1280 640"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <path
+            d="M-80 420C140 280 310 520 560 390C810 260 940 80 1360 180V640H-80V420Z"
+            fill="#F2EFE9"
+            opacity="0.85"
+          />
+          <circle cx="1080" cy="120" r="220" fill="#F7E6DF" opacity="0.65" />
+          <circle cx="180" cy="140" r="160" fill="#E7E2D8" opacity="0.5" />
+          <path
+            d="M60 560C280 470 460 590 740 500C980 422 1140 510 1320 440"
+            stroke="#D5D0C5"
+            strokeWidth="1.5"
+          />
+        </svg>
 
-        {/* Section 1: Hero Section */}
-        <section className="max-w-7xl mx-auto px-6 lg:px-12 pt-12 pb-16 w-full flex flex-col items-center text-center">
-          {/* Announcement Pill */}
-          <Link
-            to="/all-tools-directory"
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-low shadow-sm mb-6 transition-transform hover:scale-[1.01] cursor-pointer flex-wrap justify-center"
-          >
-            <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-container opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
+        <div className="relative z-10 max-w-4xl mx-auto flex flex-col items-center text-center gap-8">
+          {/* Editorial Eyebrow */}
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-desk border border-ink/20">
+            <span className="w-2 h-2 rounded-full bg-signal" aria-hidden="true" />
+            <span className="font-mono text-xs text-ink tracking-widest uppercase">
+              Everything You Need · Made Simple
             </span>
-            <span className="font-label-md text-label-md text-on-surface-variant font-medium">
-              Over 100+ precision file tools
-            </span>
-            <span className="w-1 h-1 rounded-full bg-outline-variant" />
-            <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary font-semibold">
-              Free • Instant • Private
-            </span>
-          </Link>
+          </div>
 
-          {/* Hero Heading */}
+          {/* Large Editorial Headline with zero-shift typing animation */}
           <h1
             aria-label={`${HERO_LINE_1} ${HERO_LINE_2}`}
-            className="relative font-headline-xl-mobile text-headline-xl-mobile sm:font-headline-xl sm:text-headline-xl max-w-4xl text-on-surface font-semibold tracking-tight leading-tight mb-5"
+            className="relative font-serif text-4xl sm:text-6xl lg:text-7xl leading-none tracking-tight text-ink text-balance"
           >
             <span aria-hidden="true" className="invisible select-none block">
-              {HERO_LINE_1} <br className="hidden sm:inline" />
-              <span className="text-primary-container">{HERO_LINE_2}</span>
+              {HERO_LINE_1} <span className="italic text-signal">{HERO_LINE_2}</span>
             </span>
             <span aria-hidden="true" className="absolute inset-0 block">
               {HERO_LINE_1.slice(0, line1Count)}
@@ -130,8 +269,7 @@ export default function HomePage() {
               {showLine2 && (
                 <>
                   {' '}
-                  <br className="hidden sm:inline" />
-                  <span className="text-primary-container">
+                  <span className="italic text-signal">
                     {HERO_LINE_2.slice(0, line2Count)}
                     {!cursorRemoved && <TypingCursor fading={cursorFading} />}
                   </span>
@@ -139,425 +277,244 @@ export default function HomePage() {
               )}
             </span>
           </h1>
-          <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mb-10">
-            Convert, compress, edit and orchestrate your files effortlessly. High-performance utilities directly inside your browser without installing anything.
+
+          <p className="font-sans text-base sm:text-lg text-ink-muted max-w-xl leading-relaxed text-pretty">
+            Convert, shrink, trim, or clean PDFs, photos, audio, and video in plain English—no sign-up, no watermarks, and zero confusing settings.
           </p>
 
-          {/* Hero Interactive Upload Workspace */}
-          <HeroUploadWorkspace />
-        </section>
-      </div>
-
-      {/* Section 2: Stats & Trust Assurance Bar */}
-      <section className="w-full bg-surface-container-low py-8">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 items-center">
-            <div className="flex flex-col gap-1 p-3 rounded-xl bg-surface-container-lowest shadow-sm">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-[20px]">dataset</span>
-                <span className="font-headline-md text-headline-md font-bold text-on-surface tracking-tight tabular-nums">
-                  42.8M+
-                </span>
-              </div>
-              <span className="font-body-sm text-body-sm text-on-surface-variant">
-                Files Processed Securely
+          {/* Unified Editorial Search & Upload Bar */}
+          <div className="w-full max-w-3xl bg-paper border-2 border-ink rounded-2xl md:rounded-full shadow-[0_14px_40px_rgba(20,20,19,0.08)] p-2 flex flex-col md:flex-row items-stretch md:items-center gap-2">
+            <form
+              role="search"
+              onSubmit={handleSearchSubmit}
+              className="flex-1 flex items-center gap-3 px-4 py-2"
+            >
+              <span className="material-symbols-outlined text-signal text-[20px]" aria-hidden="true">
+                search
               </span>
-            </div>
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="What do you want to do with your file?"
+                placeholder={`Search ${ALL_TOOLS.length} tools (e.g. shrink PDF, video to MP3)...`}
+                className="w-full bg-transparent border-0 text-sm text-ink placeholder:text-ink-muted focus:ring-0 focus:outline-none p-0"
+              />
+            </form>
 
-            <div className="flex flex-col gap-1 p-3 rounded-xl bg-surface-container-lowest shadow-sm">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-tertiary text-[20px]">
-                  format_image_left
-                </span>
-                <span className="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">
-                  Zero-Log
-                </span>
-              </div>
-              <span className="font-body-sm text-body-sm text-on-surface-variant">
-                Ephemeral Client Architecture
-              </span>
-            </div>
+            <span className="hidden md:block w-px h-8 bg-rule" aria-hidden="true" />
 
-            <div className="flex flex-col gap-1 p-3 rounded-xl bg-surface-container-lowest shadow-sm">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-secondary text-[20px]">speed</span>
-                <span className="font-headline-md text-headline-md font-bold text-on-surface tracking-tight tabular-nums">
-                  &lt; 1.8s
-                </span>
-              </div>
-              <span className="font-body-sm text-body-sm text-on-surface-variant">
-                Average Operation Latency
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-1 p-3 rounded-xl bg-surface-container-lowest shadow-sm">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary-container text-[20px]">
-                  verified
-                </span>
-                <span className="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">
-                  ISO 27001
-                </span>
-              </div>
-              <span className="font-body-sm text-body-sm text-on-surface-variant">
-                Compliant Infrastructure
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 3: Popular Tools Grid (12 High-Priority Tools) */}
-      <section className="max-w-7xl mx-auto px-6 lg:px-12 py-20 w-full">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-surface-container-high text-primary font-label-sm text-label-sm uppercase tracking-wider mb-2 font-semibold">
-              High-Velocity Utilities
-            </div>
-            <h2 className="font-headline-lg-mobile text-headline-lg-mobile sm:font-headline-lg sm:text-headline-lg font-bold text-on-surface tracking-tight">
-              Most Popular Precision Tools
-            </h2>
-            <p className="font-body-md text-body-md text-on-surface-variant mt-1">
-              Hand-crafted algorithms designed for rapid one-click execution with maximum quality fidelity.
-            </p>
-          </div>
-          <Link
-            className="inline-flex items-center gap-1 text-primary hover:text-primary-container font-body-md text-body-md font-medium group transition-colors shrink-0"
-            data-path="all-tools-directory"
-            to="/all-tools-directory"
-          >
-            <span>Explore all 100+ tools</span>
-            <span className="material-symbols-outlined text-[18px] group-hover:translate-x-1 transition-transform">
-              arrow_forward
-            </span>
-          </Link>
-        </div>
-
-        {/* 4x3 Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {POPULAR_TOOLS.map((tool) => (
-            <ToolCard key={tool.id} tool={tool} />
-          ))}
-        </div>
-      </section>
-
-      {/* Section 4: Tool Categories Directory */}
-      <section className="w-full bg-surface-container-low py-20">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <span className="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider font-semibold">
-              Categorized Catalog
-            </span>
-            <h2 className="font-headline-lg-mobile text-headline-lg-mobile sm:font-headline-lg sm:text-headline-lg font-bold text-on-surface tracking-tight mt-3">
-              Built For Every Single File Type
-            </h2>
-            <p className="font-body-md text-body-md text-on-surface-variant mt-2">
-              Specialized engines structured into modular categories, each fine-tuned for high-fidelity conversion.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {TOOL_CATEGORIES.map((cat) => (
-              <div
-                key={cat.id}
-                className="p-6 rounded-2xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div
-                      className={`w-12 h-12 rounded-xl flex items-center justify-center ${cat.iconBgClass} ${cat.iconTextClass}`}
-                    >
-                      <span className="material-symbols-outlined text-[28px]">{cat.icon}</span>
-                    </div>
-                    <span
-                      className={`px-2.5 py-1 rounded-full bg-surface-container font-label-sm text-label-sm font-semibold ${cat.badgeTextClass}`}
-                    >
-                      {cat.countLabel}
-                    </span>
-                  </div>
-                  <h3 className="font-headline-md text-headline-md font-bold text-on-surface">
-                    {cat.title}
-                  </h3>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant mt-1 mb-4">
-                    {cat.description}
-                  </p>
-                  <div className="space-y-2 mb-6">
-                    {cat.links.map((item) => (
-                      <Link
-                        key={item.label}
-                        className={`flex items-center justify-between text-on-surface-variant font-body-sm text-body-sm py-1 transition-colors ${cat.hoverTextClass}`}
-                        to={item.to}
-                      >
-                        <span>{item.label}</span>
-                        <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-                      </Link>
-                    ))}
-                  </div>
+            <div className="flex items-center justify-between md:justify-start gap-3 px-4 py-1.5">
+              <div className="text-left">
+                <div className="font-mono text-[11px] font-bold text-signal leading-tight">
+                  {activeIntent.badge}
                 </div>
-                <Link
-                  className="w-full py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-center font-body-sm text-body-sm font-medium transition-colors block"
-                  to={cat.ctaPath}
-                >
-                  {cat.ctaLabel}
-                </Link>
+                <div className="font-sans text-xs font-semibold text-ink leading-tight">
+                  {activeIntent.label}
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => navigate(`/tool/${activeIntent.toolId}`)}
+                className="font-mono text-xs px-3 py-1 rounded-full bg-desk hover:bg-desk-dim text-ink border border-rule transition-colors cursor-pointer shrink-0"
+              >
+                Open tool
+              </button>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={handleHeroFilePicked}
+            />
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-signal hover:bg-signal-hover text-on-signal font-semibold text-sm transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                upload_file
+              </span>
+              <span>{uploading ? 'Uploading…' : 'Choose a file'}</span>
+            </button>
+          </div>
+
+          {/* Subtle Quick Intent Pills */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="font-mono text-xs text-ink-muted mr-1">POPULAR:</span>
+            {QUICK_INTENTS.map((intent) => (
+              <button
+                key={intent.toolId}
+                type="button"
+                onClick={() => {
+                  setActiveIntent(intent);
+                  navigate(`/tool/${intent.toolId}`);
+                }}
+                className="px-3.5 py-1 rounded-full bg-paper/90 border border-rule hover:border-ink font-mono text-xs text-ink transition-colors cursor-pointer"
+              >
+                {intent.label}
+              </button>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Section 5: How It Works (Visual Timeline) */}
-      <section id="how-it-works" className="max-w-7xl mx-auto px-6 lg:px-12 py-24 w-full">
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <span className="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider font-semibold">
-            Execution Pipeline
-          </span>
-          <h2 className="font-headline-lg-mobile text-headline-lg-mobile sm:font-headline-lg sm:text-headline-lg font-bold text-on-surface tracking-tight mt-3">
-            Engineered for Instant Results
-          </h2>
-          <p className="font-body-md text-body-md text-on-surface-variant mt-2">
-            Toolora operates on a distributed architecture delivering sub-second conversions while treating your privacy with computational rigor.
+      {/* Section 2: Popular Before & After Recipes (6-Cell Tactile Grid) */}
+      <section id="recipes" className="py-12 border-b-2 border-ink">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-xs text-signal font-bold tracking-wider">
+              EVERYDAY RECIPES
+            </span>
+            <h2 className="font-serif text-4xl text-ink">Most people start right here</h2>
+          </div>
+          <p className="font-sans text-sm text-ink-muted max-w-md">
+            Click any card to launch the live tool workspace. Real processing—no technical jargon.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-          {/* Step 1 */}
-          <div className="p-8 rounded-2xl bg-surface-container-lowest shadow-sm relative group hover:shadow-md transition-shadow">
-            <div className="font-label-sm text-label-sm font-mono text-primary font-semibold mb-4 tracking-wider">
-              STEP 01 // STAGING
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-surface-container-low text-primary flex items-center justify-center mb-6">
-              <span className="material-symbols-outlined text-[28px]">upload</span>
-            </div>
-            <h3 className="font-headline-md text-headline-md font-bold text-on-surface mb-2">
-              Upload Your Files
-            </h3>
-            <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-              Drop any file up to 2GB into the sandbox. Files undergo client-side hashing and cryptographic isolation before any computation commences.
-            </p>
-          </div>
-
-          {/* Step 2 */}
-          <div className="p-8 rounded-2xl bg-surface-container-lowest shadow-sm relative group hover:shadow-md transition-shadow">
-            <div className="font-label-sm text-label-sm font-mono text-secondary font-semibold mb-4 tracking-wider">
-              STEP 02 // EXECUTION
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-surface-container-low text-secondary flex items-center justify-center mb-6">
-              <span className="material-symbols-outlined text-[28px]">tune</span>
-            </div>
-            <h3 className="font-headline-md text-headline-md font-bold text-on-surface mb-2">
-              Configure Operation
-            </h3>
-            <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-              Fine-tune custom compression levels, pick output resolutions, rearrange visual page grids, or trigger automated OCR multi-language detection.
-            </p>
-          </div>
-
-          {/* Step 3 */}
-          <div className="p-8 rounded-2xl bg-surface-container-lowest shadow-sm relative group hover:shadow-md transition-shadow">
-            <div className="font-label-sm text-label-sm font-mono text-tertiary font-semibold mb-4 tracking-wider">
-              STEP 03 // DISPATCH
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-surface-container-low text-tertiary flex items-center justify-center mb-6">
-              <span className="material-symbols-outlined text-[28px]">download_done</span>
-            </div>
-            <h3 className="font-headline-md text-headline-md font-bold text-on-surface mb-2">
-              Download Instantly
-            </h3>
-            <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-              Save your crystal-clear converted asset directly to your device or push to cloud storage. The local cache is purged immediately after session close.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 6: Security & Privacy Bento Showcase */}
-      <section className="w-full bg-surface-container-low py-20">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12">
-          <div className="bg-surface-container-lowest rounded-3xl p-8 lg:p-12 shadow-lg">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7 flex flex-col gap-6">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-low text-tertiary font-label-sm text-label-sm font-semibold max-w-fit">
-                  <span className="w-2 h-2 rounded-full bg-tertiary" />
-                  <span>Zero-Knowledge Promise</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {EVERYDAY_RECIPES.map((recipe) => (
+            <Link
+              key={recipe.toolId}
+              to={`/tool/${recipe.toolId}`}
+              className="bg-paper border-2 border-ink shadow-[4px_4px_0px_#141413] hover:bg-desk-dim/40 p-6 flex flex-col justify-between gap-6 transition-colors group"
+            >
+              <header className="flex items-start justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                  <span className="font-mono text-xs text-signal font-bold">{recipe.badge}</span>
+                  <h3 className="font-serif text-2xl text-ink group-hover:text-signal transition-colors">
+                    {recipe.title}
+                  </h3>
                 </div>
-                <h2 className="font-headline-xl-mobile text-headline-xl-mobile sm:font-headline-xl sm:text-headline-xl font-bold text-on-surface tracking-tight">
-                  Your Data Stays Yours. <br />
-                  <span className="text-tertiary">No Exceptions. Ever.</span>
-                </h2>
-                <p className="font-body-lg text-body-lg text-on-surface-variant">
-                  Unlike legacy file conversion websites, Toolora operates on zero-persistence nodes. When you process sensitive contracts, tax records, or medical charts, we prioritize privacy above all else.
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                  <div className="flex items-start gap-3">
-                    <span className="material-symbols-outlined text-tertiary text-[22px]">
-                      delete_forever
-                    </span>
-                    <div>
-                      <h4 className="font-body-md text-body-md font-semibold text-on-surface">
-                        Auto-Purge in 60 Mins
-                      </h4>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-                        Automated cron sweeps permanently shred files from transient caches.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <span className="material-symbols-outlined text-tertiary text-[22px]">
-                      visibility_off
-                    </span>
-                    <div>
-                      <h4 className="font-body-md text-body-md font-semibold text-on-surface">
-                        No AI Model Training
-                      </h4>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-                        Your files are never ingested, scraped, or used to fine-tune algorithms.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <span className="material-symbols-outlined text-tertiary text-[22px]">
-                      branding_watermark
-                    </span>
-                    <div>
-                      <h4 className="font-body-md text-body-md font-semibold text-on-surface">
-                        No Watermarks
-                      </h4>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-                        Clean, pristine documents without forced branding or promotional artifacts.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <span className="material-symbols-outlined text-tertiary text-[22px]">
-                      devices
-                    </span>
-                    <div>
-                      <h4 className="font-body-md text-body-md font-semibold text-on-surface">
-                        Local In-Browser Mode
-                      </h4>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-                        Compatible tools run 100% inside your browser WebAssembly engine.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Security Graphic Badge Visual */}
-              <div className="lg:col-span-5 flex justify-center">
-                <div className="w-full max-w-sm rounded-2xl bg-surface-container-low p-6 flex flex-col gap-4 shadow-inner">
-                  <div className="flex items-center justify-between">
-                    <span className="font-label-sm text-label-sm font-mono text-on-surface-variant">
-                      SANDBOX MONITOR
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">
-                      SECURE
-                    </span>
-                  </div>
-
-                  {/* Visual Node Status */}
-                  <div className="space-y-3 font-body-sm text-body-sm">
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-surface-container-lowest shadow-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-tertiary text-[18px]">
-                          verified
-                        </span>
-                        <span className="text-on-surface font-medium">Data Encryption</span>
-                      </div>
-                      <span className="font-mono text-tertiary font-semibold text-label-sm">
-                        AES-256 GCM
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-surface-container-lowest shadow-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-tertiary text-[18px]">
-                          gavel
-                        </span>
-                        <span className="text-on-surface font-medium">Compliance</span>
-                      </div>
-                      <span className="font-mono text-primary font-semibold text-label-sm">
-                        GDPR / CCPA
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-surface-container-lowest shadow-sm">
-                      <div className="flex items-center gap-2">
-                        <span className="material-symbols-outlined text-tertiary text-[18px]">
-                          dns
-                        </span>
-                        <span className="text-on-surface font-medium">Storage Model</span>
-                      </div>
-                      <span className="font-mono text-on-surface-variant font-semibold text-label-sm">
-                        Ephemeral RAM
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 text-center">
-                    <Link
-                      className="inline-flex items-center gap-1 font-body-sm text-body-sm text-primary hover:text-primary-container font-medium"
-                      data-path="security-and-privacy"
-                      to="/security-and-privacy"
-                    >
-                      <span>Read our Security &amp; Privacy Whitepaper</span>
-                      <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 7: Interactive FAQ Accordion */}
-      <section className="max-w-4xl mx-auto px-6 lg:px-12 py-24 w-full">
-        <div className="text-center mb-12">
-          <span className="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider font-semibold">
-            Got Questions?
-          </span>
-          <h2 className="font-headline-lg-mobile text-headline-lg-mobile sm:font-headline-lg sm:text-headline-lg font-bold text-on-surface tracking-tight mt-3">
-            Frequently Asked Questions
-          </h2>
-          <p className="font-body-md text-body-md text-on-surface-variant mt-2">
-            Clear answers about our file handling, privacy policies, and computational tools.
-          </p>
-        </div>
-
-        <div className="space-y-4" id="faq-container">
-          {FAQ_ITEMS.map((item, idx) => {
-            const isOpen = openFaqIndex === idx;
-            return (
-              <div
-                key={item.question}
-                className="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden transition-all"
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(idx)}
-                  aria-expanded={isOpen}
-                  className="w-full p-5 text-left flex items-center justify-between gap-4 font-headline-md text-headline-md font-semibold text-on-surface hover:text-primary transition-colors focus:outline-none"
+                <span
+                  className="material-symbols-outlined text-ink-muted group-hover:text-signal text-[22px]"
+                  aria-hidden="true"
                 >
-                  <span>{item.question}</span>
-                  <span
-                    className={`material-symbols-outlined text-on-surface-variant transition-transform transform duration-200 shrink-0 ${
-                      isOpen ? 'rotate-180' : ''
-                    }`}
-                  >
-                    expand_more
-                  </span>
-                </button>
-                {isOpen && (
-                  <div className="px-5 pb-5 text-on-surface-variant font-body-md text-body-md leading-relaxed">
-                    {item.answer}
-                  </div>
-                )}
+                  {recipe.icon}
+                </span>
+              </header>
+              <div className="flex flex-col gap-4">
+                <p className="font-sans text-sm text-ink-muted">{recipe.description}</p>
+                <div className="flex items-center justify-between pt-3 border-t border-rule font-mono text-xs">
+                  <span className="text-ink-muted">{recipe.sampleFile}</span>
+                  <span className="text-sage font-bold tabular-nums">{recipe.resultText}</span>
+                </div>
               </div>
-            );
-          })}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Section 3: Filterable Tool Directory */}
+      <section id="directory" className="py-12 border-b-2 border-ink">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-xs text-signal font-bold tracking-wider">
+              COMPLETE TOOL INDEX
+            </span>
+            <h2 className="font-serif text-4xl text-ink">Browse by what you have</h2>
+          </div>
+
+          <div
+            className="flex flex-wrap items-center gap-2"
+            role="group"
+            aria-label="Filter tools by file type"
+          >
+            {CATEGORY_PILLS.map((pill) => {
+              const isActive = selectedCategory === pill.id;
+              const count = categoryCounts[pill.id] || 0;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(pill.id)}
+                  className={`px-3.5 py-1.5 border border-ink font-mono text-xs cursor-pointer transition-colors ${
+                    isActive
+                      ? 'bg-signal text-on-signal'
+                      : 'bg-paper text-ink hover:bg-desk-dim'
+                  }`}
+                >
+                  {pill.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {filteredTools.length === 0 ? (
+          <div className="bg-paper border-2 border-ink p-8 text-center">
+            <p className="font-serif text-2xl text-ink mb-2">No matching tools found</p>
+            <p className="font-sans text-sm text-ink-muted mb-4">
+              Try clearing your search or switching back to all categories.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('all');
+              }}
+              className="px-4 py-2 bg-signal text-on-signal border border-ink font-mono text-xs cursor-pointer"
+            >
+              RESET FILTERS
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t-2 border-l-2 border-ink bg-paper">
+            {filteredTools.map((tool) => (
+              <Link
+                key={tool.id}
+                to={`/tool/${tool.id}`}
+                className="text-left p-4 hover:bg-desk border-r-2 border-b-2 border-ink flex items-center justify-between gap-3 transition-colors group"
+              >
+                <div className="min-w-0">
+                  <div className="font-sans text-sm font-semibold text-ink group-hover:text-signal transition-colors truncate">
+                    {tool.name}
+                  </div>
+                  <div className="font-sans text-xs text-ink-muted truncate">
+                    {tool.description}
+                  </div>
+                </div>
+                <span className="font-mono text-xs text-signal font-bold shrink-0">
+                  {(tool.footerTag || tool.badge || 'OPEN').toUpperCase()}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Section 4: Plain-English Privacy & Trust Strip */}
+      <section id="privacy" className="grid grid-cols-1 md:grid-cols-3 border-b-2 border-ink bg-paper">
+        <div className="p-8 md:border-r-2 border-ink flex flex-col gap-2">
+          <span className="material-symbols-outlined text-signal text-[24px]" aria-hidden="true">
+            lock
+          </span>
+          <h3 className="font-serif text-2xl text-ink">Private by default</h3>
+          <p className="font-sans text-sm text-ink-muted leading-relaxed">
+            Your files are encrypted in transit and automatically wiped from our servers 60 minutes after you finish.
+          </p>
+        </div>
+        <div className="p-8 md:border-r-2 border-ink flex flex-col gap-2 border-t-2 md:border-t-0 border-ink">
+          <span className="material-symbols-outlined text-signal text-[24px]" aria-hidden="true">
+            devices
+          </span>
+          <h3 className="font-serif text-2xl text-ink">Works on anything</h3>
+          <p className="font-sans text-sm text-ink-muted leading-relaxed">
+            Runs right in your browser on iPhone, Android, Mac, or Windows—no downloads or plugins required.
+          </p>
+        </div>
+        <div className="p-8 flex flex-col gap-2 border-t-2 md:border-t-0 border-ink">
+          <span className="material-symbols-outlined text-signal text-[24px]" aria-hidden="true">
+            verified
+          </span>
+          <h3 className="font-serif text-2xl text-ink">No watermarks, ever</h3>
+          <p className="font-sans text-sm text-ink-muted leading-relaxed">
+            Your finished PDFs, photos, and videos come out clean—no Toolora logos stamped on your work.
+          </p>
         </div>
       </section>
     </div>

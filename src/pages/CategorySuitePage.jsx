@@ -9,7 +9,7 @@ const SUITE_META = {
     eyebrow: 'PDF Workspace',
     title: 'PDF Suite',
     subtitle:
-      'Complete client-side manipulation power: merge, compress, split, remove pages, reorder/rotate sheets, stamp images, and sanitize metadata.',
+      'Complete PDF toolkit: merge, compress, split, remove pages, reorder or rotate sheets, sign & stamp, and clean metadata.',
     defaultTool: 'merge-pdf',
     accept: '.pdf,application/pdf',
   },
@@ -77,8 +77,8 @@ export default function CategorySuitePage({ category }) {
               {catCard?.icon || 'widgets'}
             </span>
             <span>{meta.eyebrow}</span>
-            <span className="w-1 h-1 rounded-full bg-primary/40" />
-            <span>{localCount} Local Engines Ready</span>
+            <span className="w-1 h-1 rounded-full bg-signal" />
+            <span>{tools.length} Tools Ready</span>
           </div>
           <h1 className="font-headline-xl-mobile text-headline-xl-mobile sm:font-headline-xl sm:text-headline-xl font-bold text-on-surface tracking-tight">
             {meta.title}
@@ -111,28 +111,11 @@ export default function CategorySuitePage({ category }) {
         </label>
       </div>
 
-      {/* Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 p-3 rounded-2xl bg-surface-container-low">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {[
-            { id: 'all', label: 'All Utilities' },
-            { id: 'local', label: 'In-Browser Ready' },
-            { id: 'server', label: 'Cloud Worker' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setEngineFilter(tab.id)}
-              className={`px-3.5 py-1.5 rounded-lg font-body-sm font-medium transition-colors ${
-                engineFilter === tab.id
-                  ? 'bg-surface-container-lowest text-primary shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      {/* Search Toolbar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 p-3 bg-paper border-2 border-ink">
+        <span className="font-mono text-xs text-ink-muted px-2">
+          SHOWING {tools.length} {meta.title.toUpperCase()}
+        </span>
 
         <div className="relative w-full sm:w-72">
           <span className="material-symbols-outlined text-[18px] text-outline absolute left-3 top-1/2 -translate-y-1/2">
@@ -180,7 +163,7 @@ export default function CategorySuitePage({ category }) {
             Looking for another format?
           </h2>
           <p className="font-body-sm text-on-surface-variant">
-            Explore all 6 suites including Academic &amp; Research, Audio Engine, and Video Toolkit.
+            Explore all 6 suites including Academic &amp; Research, Audio Tools, and Video Toolkit.
           </p>
         </div>
         <Link

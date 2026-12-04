@@ -44,64 +44,43 @@ export default function AllToolsDirectoryPage() {
     <div className="max-w-7xl mx-auto px-6 lg:px-12 py-12 w-full">
       {/* Header */}
       <div className="max-w-3xl mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm uppercase tracking-wider font-semibold mb-3">
-          <span>Complete Utility Catalog</span>
-          <span className="w-1 h-1 rounded-full bg-primary/40" />
-          <span>{localTotal} Client-Side Engines Active</span>
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-paper border border-ink/20 text-signal font-mono text-xs uppercase tracking-wider font-bold mb-3">
+          <span>Complete Tool Directory</span>
+          <span className="w-1 h-1 rounded-full bg-signal" />
+          <span>{ALL_TOOLS.length} Free Tools Ready</span>
         </div>
-        <h1 className="font-headline-xl-mobile text-headline-xl-mobile sm:font-headline-xl sm:text-headline-xl font-bold text-on-surface tracking-tight">
+        <h1 className="font-serif text-4xl sm:text-5xl text-ink tracking-tight">
           All Tools Directory
         </h1>
-        <p className="font-body-lg text-on-surface-variant mt-2">
-          Search across every Toolora utility by format, category, or runtime mode. In-browser utilities run locally with zero uploads.
+        <p className="font-sans text-base text-ink-muted mt-2">
+          Search across every Toolora tool by name, file format, or category—free, instant, and private.
         </p>
       </div>
 
-      {/* Search & Engine Controls */}
-      <div className="p-4 rounded-2xl bg-surface-container-low space-y-4 mb-8">
+      {/* Search & Category Controls */}
+      <div className="p-4 bg-paper border-2 border-ink shadow-[4px_4px_0px_#141413] space-y-4 mb-8">
         <div className="flex flex-col md:flex-row gap-3">
           <div className="relative flex-1">
-            <span className="material-symbols-outlined text-[20px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2">
+            <span className="material-symbols-outlined text-[20px] text-signal absolute left-3.5 top-1/2 -translate-y-1/2">
               search
             </span>
             <input
               type="text"
               value={query}
               onChange={(e) => updateParam('q', e.target.value)}
-              placeholder="Search by tool name or extension (e.g. PDF, JPG, WEBP, CSV, BibTeX)…"
-              className="w-full pl-10 pr-10 py-2.5 precision-input font-body-md text-on-surface"
+              placeholder="Search by tool name or file type (e.g. PDF, JPG, MP3, MP4, Word)…"
+              className="w-full pl-10 pr-10 py-2.5 precision-input font-sans text-sm text-ink"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => updateParam('q', '')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink cursor-pointer"
                 aria-label="Clear search"
               >
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             )}
-          </div>
-
-          <div className="flex items-center gap-1.5 bg-surface-container rounded-xl p-1 shrink-0">
-            {[
-              { id: 'all', label: 'All Engines' },
-              { id: 'local', label: 'In-Browser' },
-              { id: 'server', label: 'Cloud Worker' },
-            ].map((eng) => (
-              <button
-                key={eng.id}
-                type="button"
-                onClick={() => updateParam('engine', eng.id)}
-                className={`px-3 py-1.5 rounded-lg font-body-sm font-medium transition-colors whitespace-nowrap ${
-                  activeEngine === eng.id
-                    ? 'bg-surface-container-lowest text-primary shadow-sm'
-                    : 'text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                {eng.label}
-              </button>
-            ))}
           </div>
         </div>
 

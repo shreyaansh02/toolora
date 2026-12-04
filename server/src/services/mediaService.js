@@ -361,51 +361,99 @@ export function registerMediaHandlers() {
     };
   });
 
-  // 6. Audio Merger (POST /api/audio/merge)
-  registerJobHandler('audio-merger', async ({ jobId, inputFiles, reportProgress }) => {
+  // 6. Audio Merger with Per-Clip Waveform Trimming & Crossfade (POST /api/audio/merge)
+  registerJobHandler('audio-merger', async ({ jobId, inputFiles, options = {}, reportProgress }) => {
     if (!inputFiles || inputFiles.length < 2) {
       throw new Error('Please upload at least 2 audio files to merge.');
     }
 
+    const rawClips = Array.isArray(options.clips) ? options.clips : [];
+    const crossfadeSec = Math.max(0, Math.min(5, Number(options.crossfadeSec) || 0));
+    const fmtKey = String(options.format || 'mp3').toLowerCase();
+    const fmtSpec =
+      fmtKey === 'wav'
+        ? { ext: 'wav', mime: 'audio/wav', codec: ['-c:a', 'pcm_s16le'] }
+        : fmtKey === 'm4a'
+        ? { ext: 'm4a', mime: 'audio/mp4', codec: ['-c:a', 'aac', '-b:a', '192k'] }
+        : { ext: 'mp3', mime: 'audio/mpeg', codec: ['-c:a', 'libmp3lame', '-b:a', '192k'] };
+
     await reportProgress(10, 'Checking uploaded audio files');
     let totalDuration = 0;
-    for (const f of inputFiles) {
+    const resolvedClips = [];
+    for (let idx = 0; idx < inputFiles.length; idx += 1) {
+      const f = inputFiles[idx];
       const info = await probeMediaFile(f.filePath);
       if (!info.hasAudio) {
         throw new Error(`"${f.originalName}" does not contain valid audio.`);
       }
-      totalDuration += info.duration || 0;
+      const dur = info.duration || 0;
+      const spec = rawClips[idx] || {};
+      const hasCustomStart = spec.startTime !== undefined && spec.startTime !== null && spec.startTime !== '';
+      const hasCustomEnd = spec.endTime !== undefined && spec.endTime !== null && spec.endTime !== '';
+      const start = hasCustomStart ? Math.max(0, Math.min(dur, Number(spec.startTime) || 0)) : 0;
+      const end = hasCustomEnd ? Math.max(0, Math.min(dur, Number(spec.endTime) || dur)) : dur;
+      if (dur > 0 && end <= start + 0.05) {
+        throw new Error(`Track #${idx + 1} ("${f.originalName}") end time must be after start time.`);
+      }
+      const trimmed = (hasCustomStart && start > 0.01) || (hasCustomEnd && dur > 0 && end < dur - 0.05);
+      const clipDur = dur > 0 ? end - start : 0;
+      resolvedClips.push({ start, end, trimmed, clipDur });
+      totalDuration += clipDur;
     }
 
-    const outputName = 'toolora-merged-audio.mp3';
+    const outputName = `toolora-merged-audio.${fmtSpec.ext}`;
     const outputPath = path.join(config.paths.outputs, `${jobId}-${outputName}`);
 
-    // Normalize every input to 44.1kHz stereo before concat so mixed formats merge cleanly
+    // Normalize every input to 44.1kHz stereo (with optional per-clip atrim) before concat/crossfade
     const args = [];
     const filterParts = [];
     inputFiles.forEach((f, idx) => {
       args.push('-i', f.filePath);
-      filterParts.push(`[${idx}:a]aresample=44100,aformat=channel_layouts=stereo[a${idx}]`);
+      const clip = resolvedClips[idx];
+      const trimFilter = clip.trimmed
+        ? `atrim=start=${clip.start.toFixed(3)}:end=${clip.end.toFixed(3)},asetpts=PTS-STARTPTS,`
+        : '';
+      filterParts.push(`[${idx}:a]${trimFilter}aresample=44100,aformat=channel_layouts=stereo[a${idx}]`);
     });
-    const concatInputs = inputFiles.map((_, idx) => `[a${idx}]`).join('');
-    filterParts.push(`${concatInputs}concat=n=${inputFiles.length}:v=0:a=1[outa]`);
 
-    args.push('-filter_complex', filterParts.join(';'), '-map', '[outa]', '-c:a', 'libmp3lame', '-b:a', '192k', outputPath);
+    const canCrossfade =
+      crossfadeSec > 0 && resolvedClips.every((c) => c.clipDur > crossfadeSec * 1.2);
 
-    await reportProgress(25, `Merging ${inputFiles.length} audio files`);
+    if (canCrossfade) {
+      let prevLabel = '[a0]';
+      for (let idx = 1; idx < inputFiles.length; idx += 1) {
+        const outLabel = idx === inputFiles.length - 1 ? '[outa]' : `[cf${idx}]`;
+        filterParts.push(
+          `${prevLabel}[a${idx}]acrossfade=d=${crossfadeSec.toFixed(2)}:c1=tri:c2=tri${outLabel}`
+        );
+        prevLabel = outLabel;
+      }
+    } else {
+      const concatInputs = inputFiles.map((_, idx) => `[a${idx}]`).join('');
+      filterParts.push(`${concatInputs}concat=n=${inputFiles.length}:v=0:a=1[outa]`);
+    }
+
+    args.push('-filter_complex', filterParts.join(';'), '-map', '[outa]', ...fmtSpec.codec, outputPath);
+
+    await reportProgress(25, `Trimming & merging ${inputFiles.length} audio tracks`);
     await runFfmpeg(args, {
-      durationSec: totalDuration,
-      onProgress: (pct) => reportProgress(pct, 'Merging audio'),
+      durationSec: Math.max(1, totalDuration),
+      onProgress: (pct) => reportProgress(pct, 'Merging audio tracks'),
     });
 
     const outInfo = await probeMediaFile(outputPath);
+    const trimmedCount = resolvedClips.filter((c) => c.trimmed).length;
     return {
       outputName,
       outputPath,
-      outputMime: 'audio/mpeg',
-      summary: `Merged ${inputFiles.length} audio files (${outInfo.duration.toFixed(1)}s total).`,
+      outputMime: fmtSpec.mime,
+      summary: `Merged ${inputFiles.length} audio tracks${
+        trimmedCount > 0 ? ` (${trimmedCount} cropped)` : ''
+      }${canCrossfade ? ` with ${crossfadeSec}s crossfade` : ''} (${outInfo.duration.toFixed(1)}s total).`,
       metadata: {
         fileCount: inputFiles.length,
+        trimmedCount,
+        crossfadeSec: canCrossfade ? crossfadeSec : 0,
         duration: Number(outInfo.duration.toFixed(2)),
         previewKind: 'audio',
       },

@@ -616,12 +616,12 @@ def op_add_images_to_pdf(ctx):
 
 
 def op_insert_images_into_pages(ctx):
-    """Overlay an image (logo, signature, stamp) onto existing PDF pages."""
+    """Overlay an image (logo, signature, stamp) onto existing PDF pages or a base image."""
     pdf_item = (_inputs(ctx, "pdf") or [None])[0]
     images = _inputs(ctx, "image")
-    if pdf_item is None:
-        raise ToolError("Select a base PDF file.", "NO_INPUT")
-    if not images:
+    if pdf_item is None and len(images) < 2:
+        raise ToolError("Select a base PDF or image and an overlay image (logo, signature, or stamp).", "NO_INPUT")
+    if pdf_item is not None and not images:
         raise ToolError("Select an image (logo, signature, or stamp) to insert.", "NO_INPUT")
     opts = ctx["options"]
     position = opts.get("position", "bottom-right")
@@ -632,10 +632,78 @@ def op_insert_images_into_pages(ctx):
         raise ToolError("scalePercent must be between 1 and 100.", "INVALID_OPTION")
     if not (0.05 <= opacity <= 1.0):
         raise ToolError("Opacity must be between 5 and 100.", "INVALID_OPTION")
-    valid_positions = {"top-left", "top-center", "top-right", "center", "bottom-left", "bottom-center", "bottom-right"}
+    valid_positions = {
+        "top-left",
+        "top-center",
+        "top-right",
+        "center",
+        "bottom-left",
+        "bottom-center",
+        "bottom-right",
+        "custom",
+    }
     if position not in valid_positions:
         raise ToolError(f"position must be one of {sorted(valid_positions)}.", "INVALID_OPTION")
 
+    def compute_xy(canvas_w, canvas_h, w, h, m):
+        if position == "custom":
+            x_pct = float(opts.get("xPercent", 65))
+            y_pct = float(opts.get("yPercent", 70))
+            x0 = max(0.0, min(canvas_w - w, canvas_w * x_pct / 100.0))
+            y0 = max(0.0, min(canvas_h - h, canvas_h * y_pct / 100.0))
+            return x0, y0
+        vert, _, horiz = position.partition("-") if "-" in position else ("center", "", "center")
+        if position == "center":
+            vert, horiz = "center", "center"
+        x0 = {"left": m, "center": (canvas_w - w) / 2.0, "right": canvas_w - w - m}[horiz]
+        y0 = {"top": m, "center": (canvas_h - h) / 2.0, "bottom": canvas_h - h - m}[vert]
+        return max(0.0, x0), max(0.0, y0)
+
+    # Case A: Base file is an Image (images[0] = base photo/doc, images[1] = overlay stamp/signature)
+    if pdf_item is None:
+        ctx["progress"](20, "Loading base image and overlay")
+        base_img, _ = _load_image(images[0])
+        overlay_img, _ = _load_image(images[1])
+        base_rgba = base_img.convert("RGBA")
+        ov_rgba = overlay_img.convert("RGBA")
+
+        w = max(1, int(round(base_rgba.width * scale_pct / 100.0)))
+        h = max(1, int(round(w * ov_rgba.height / max(1, ov_rgba.width))))
+        if h > base_rgba.height:
+            h = base_rgba.height
+            w = max(1, int(round(h * ov_rgba.width / max(1, ov_rgba.height))))
+
+        ov_resized = ov_rgba.resize((w, h), Image.Resampling.LANCZOS)
+        if opacity < 0.999:
+            alpha = ov_resized.getchannel("A").point(lambda v: int(round(v * opacity)))
+            ov_resized.putalpha(alpha)
+
+        m = min(margin, base_rgba.width * 0.05, base_rgba.height * 0.05)
+        x0, y0 = compute_xy(base_rgba.width, base_rgba.height, w, h, m)
+
+        ctx["progress"](65, "Compositing overlay onto image")
+        composed = base_rgba.copy()
+        composed.alpha_composite(ov_resized, (int(round(x0)), int(round(y0))))
+
+        out_ext = "png" if images[0]["name"].lower().endswith(".png") else "jpg"
+        name = f"{_safe_base(images[0]['name'])}-signed.{out_ext}"
+        path = _out_path(ctx, name)
+        ctx["progress"](90, "Saving output image")
+        if out_ext == "png":
+            composed.save(path, format="PNG", optimize=True)
+            mime = "image/png"
+        else:
+            composed.convert("RGB").save(path, format="JPEG", quality=92, optimize=True)
+            mime = "image/jpeg"
+        return {
+            "outputPath": path,
+            "outputName": name,
+            "outputMime": mime,
+            "summary": f'Placed "{images[1]["name"]}" onto "{images[0]["name"]}" ({position}, {scale_pct:g}% width, {round(opacity * 100)}% opacity).',
+            "metadata": {"width": composed.width, "height": composed.height, "position": position},
+        }
+
+    # Case B: Base file is a PDF (pdf_item + images[0] = overlay stamp/signature)
     img, raw = _load_image(images[0])
     stream = _image_stream(img, raw, opacity=opacity)
 
@@ -649,14 +717,13 @@ def op_insert_images_into_pages(ctx):
             vis = page.rect
             w = vis.width * scale_pct / 100.0
             h = w * img.height / img.width
-            if h > vis.height - 2 * margin:
+            if h > vis.height - 2 * margin and position != "custom":
                 h = max(1.0, vis.height - 2 * margin)
                 w = h * img.width / img.height
-            vert, _, horiz = position.partition("-") if "-" in position else ("center", "", "center")
-            if position == "center":
-                vert, horiz = "center", "center"
-            x0 = {"left": margin, "center": (vis.width - w) / 2, "right": vis.width - w - margin}[horiz]
-            y0 = {"top": margin, "center": (vis.height - h) / 2, "bottom": vis.height - h - margin}[vert]
+            elif h > vis.height:
+                h = max(1.0, vis.height)
+                w = h * img.width / img.height
+            x0, y0 = compute_xy(vis.width, vis.height, w, h, margin)
             rect = fitz.Rect(x0, y0, x0 + w, y0 + h)
             if page.rotation:
                 rect = rect * page.derotation_matrix
@@ -667,9 +734,13 @@ def op_insert_images_into_pages(ctx):
         _save_pdf(doc, path)
     finally:
         doc.close()
-    return _pdf_result(ctx, path, name,
-                       f"Inserted \"{images[0]['name']}\" onto {len(pages)} page(s) ({position}, {scale_pct:g}% width, {round(opacity * 100)}% opacity).",
-                       {"stampedPages": pages})
+    return _pdf_result(
+        ctx,
+        path,
+        name,
+        f'Inserted "{images[0]["name"]}" onto {len(pages)} page(s) ({position}, {scale_pct:g}% width, {round(opacity * 100)}% opacity).',
+        {"stampedPages": pages, "position": position},
+    )
 
 
 def op_replace_pages_with_images(ctx):

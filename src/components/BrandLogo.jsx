@@ -1,22 +1,20 @@
 import React from 'react';
 
-export default function BrandLogo({ className = 'h-8 w-8' }) {
+export default function BrandLogo({ className = 'w-7 h-7' }) {
   return (
-    <span
-      className={`${className} aspect-square rounded-lg bg-primary-container text-on-primary inline-flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] shrink-0`}
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={`shrink-0 ${className}`}
       aria-hidden="true"
     >
-      <svg
-        viewBox="0 0 24 24"
-        className="w-[64%] h-[64%]"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <rect x="3.5" y="4" width="17" height="3.2" rx="1.1" fill="currentColor" />
-        <rect x="10.4" y="8.6" width="3.2" height="11.4" rx="1.1" fill="currentColor" />
-        <rect x="4" y="10.4" width="4.4" height="4.4" rx="1" fill="currentColor" fillOpacity="0.5" />
-        <rect x="15.6" y="15.2" width="4.4" height="4.8" rx="1" fill="currentColor" fillOpacity="0.5" />
-      </svg>
-    </span>
+      {/* Burnt Vermilion Square */}
+      <rect width="64" height="64" fill="#B83700" />
+      {/* Beveled Top Anvil Bar */}
+      <polygon points="11,14 44,14 53,26 11,26" fill="#FFFFFF" />
+      {/* Centered Vertical Stem */}
+      <rect x="26" y="29" width="12" height="23" fill="#FFFFFF" />
+    </svg>
   );
 }

@@ -34,20 +34,20 @@ export default function SecurityPrivacyPage() {
               <span className="text-tertiary">Verified Locally.</span>
             </h1>
             <p className="font-body-lg text-on-surface-variant leading-relaxed">
-              Toolora prioritizes cryptographic isolation and client-side execution. Local tools run directly inside your browser runtime using WebAssembly and Web APIs—meaning sensitive files never leave your machine.
+              Toolora is built for privacy from the ground up. Your files are encrypted during processing, never watermarked, and automatically deleted after 60 minutes.
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 to="/upload-studio"
-                className="px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-body-md font-medium shadow-sm transition-colors"
+                className="px-5 py-2.5 bg-signal hover:bg-signal-hover text-on-signal border border-ink font-sans text-sm font-semibold transition-colors"
               >
-                Launch Local Upload Studio
+                Open Upload Studio
               </Link>
               <Link
-                to="/all-tools-directory?engine=local"
-                className="px-5 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-md font-medium transition-colors"
+                to="/all-tools-directory"
+                className="px-5 py-2.5 bg-desk hover:bg-desk-dim text-ink border border-ink font-sans text-sm font-semibold transition-colors"
               >
-                View In-Browser Tools
+                Browse All Tools
               </Link>
             </div>
           </div>
@@ -132,8 +132,8 @@ export default function SecurityPrivacyPage() {
           },
           {
             icon: 'devices',
-            title: 'Local In-Browser Mode',
-            body: 'PDF Merge, Split, Prune, Reorder, Stamp, Image Compression, Resize, WebP, EXIF Stripper, and WAV Trimmer run 100% locally.',
+            title: 'Works on Any Device',
+            body: 'Merge, split, compress, sign PDFs, edit photos, and trim or merge audio right from your phone, tablet, or computer.',
           },
         ].map((card) => (
           <div
@@ -159,7 +159,7 @@ export default function SecurityPrivacyPage() {
             GDPR, CCPA &amp; ISO 27001 Alignment
           </h2>
           <p className="font-body-md text-on-surface-variant leading-relaxed">
-            Because browser-sandboxed utilities never transmit file payloads across the wire, data residency remains strictly on the user&apos;s local workstation. For enterprise cloud API workloads, Toolora uses ephemeral RAM-backed worker containers with TLS 1.3 and AES-256 GCM transport isolation.
+            Your uploaded files are encrypted during transfer, kept private for your session only, and automatically wiped after 60 minutes—or immediately whenever you click Delete Now.
           </p>
         </div>
 

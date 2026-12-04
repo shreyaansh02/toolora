@@ -37,6 +37,7 @@ import {
 import { ALL_TOOLS } from '../data/toolsCatalog';
 import ReorderPdfGrid from './ReorderPdfGrid';
 import InteractiveAudioWaveform from './InteractiveAudioWaveform';
+import OverlayPositionEditor from './OverlayPositionEditor';
 
 const BACKEND_PDF_OPS = new Set([
   'jpg-to-pdf',
@@ -122,6 +123,8 @@ export default function ToolWorkspace({ tool }) {
   // Insert image overlay into existing pages options
   const [stampPages, setStampPages] = useState('1');
   const [stampPosition, setStampPosition] = useState('bottom-right');
+  const [stampX, setStampX] = useState(65);
+  const [stampY, setStampY] = useState(72);
   const [stampScale, setStampScale] = useState(25);
   const [stampOpacity, setStampOpacity] = useState(90);
 
@@ -596,12 +599,14 @@ export default function ToolWorkspace({ tool }) {
           };
         } else if (effectiveId === 'insert-images-into-pdf') {
           if (secondaryImages.length === 0) {
-            throw new Error('Select a logo, signature, or stamp image to overlay.');
+            throw new Error('Select or draw a logo, signature, or stamp image to overlay.');
           }
           fileIds = [primaryIds[0], secondaryImages[0].serverId];
           options = {
             pages: stampPages.trim() || undefined,
             position: stampPosition,
+            xPercent: Number(stampX),
+            yPercent: Number(stampY),
             scalePercent: Number(stampScale) || 25,
             opacity: Number(stampOpacity) || 90,
           };
@@ -836,105 +841,75 @@ export default function ToolWorkspace({ tool }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 lg:px-12 py-10 w-full">
-      {/* Breadcrumb & Status Row */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <nav
-          className="flex items-center gap-1.5 font-body-sm text-on-surface-variant"
-          aria-label="Breadcrumb"
+    <div className="flex flex-col w-full">
+      {/* Minimal Editorial Tool Header */}
+      <section className="relative overflow-hidden border-b-2 border-ink bg-paper py-10 px-6 lg:px-12">
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          viewBox="0 0 1280 320"
+          fill="none"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
         >
-          <Link to="/" className="hover:text-on-surface transition-colors">
-            Home
-          </Link>
-          <span className="material-symbols-outlined text-[15px]">chevron_right</span>
-          <Link
-            to={tool.categoryPath}
-            className="hover:text-on-surface transition-colors capitalize"
-          >
-            {tool.category} Suite
-          </Link>
-          <span className="material-symbols-outlined text-[15px]">chevron_right</span>
-          <span className="text-on-surface font-medium">{tool.name}</span>
-        </nav>
-
-        <div
-          className={`inline-flex items-center gap-2 px-3 py-1 rounded-full font-label-sm text-label-sm font-medium ${
-            usesBackendPdf
-              ? backendHealth
-                ? 'bg-[#F0FDF4] border border-[#10B981]/25 text-tertiary'
-                : 'bg-error-container text-on-error-container'
-              : tool.engine === 'local'
-              ? 'bg-[#F0FDF4] border border-[#10B981]/25 text-tertiary'
-              : 'bg-surface-container text-on-surface-variant border border-outline-variant/40'
-          }`}
-        >
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              usesBackendPdf
-                ? backendHealth
-                  ? 'bg-[#10B981] animate-pulse'
-                  : 'bg-error'
-                : tool.engine === 'local'
-                ? 'bg-[#10B981] animate-pulse'
-                : 'bg-outline'
-            }`}
+          <circle cx="1140" cy="80" r="180" fill="#F7E6DF" opacity="0.6" />
+          <path
+            d="M-40 280C220 210 460 310 780 230C1020 170 1160 220 1320 180V320H-40V280Z"
+            fill="#F2EFE9"
+            opacity="0.75"
           />
-          <span>
-            {usesBackendPdf
-              ? backendHealth
-                ? 'Python PyMuPDF + pypdf Engine Online'
-                : 'Backend API Offline (Start server on :4000)'
-              : usesBackendImage
-              ? backendHealth
-                ? 'Sharp Native Image Engine Online'
-                : 'Backend API Offline (Start server on :4000)'
-              : usesBackendDoc
-              ? backendHealth
-                ? 'Python Document Engine Online'
-                : 'Backend API Offline (Start server on :4000)'
-              : tool.engine === 'local'
-              ? 'In-Browser Engine Active'
-              : 'Backend Worker Pending (Phase 6)'}
-          </span>
-        </div>
-      </div>
+        </svg>
 
-      {/* Tool Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30 text-primary flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[26px]">{tool.icon}</span>
+        <div className="relative z-10 max-w-3xl mx-auto text-center flex flex-col items-center gap-3.5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-desk border border-ink/20">
+            <span className="w-2 h-2 rounded-full bg-signal" aria-hidden="true" />
+            <span className="font-mono text-xs text-ink tracking-wider uppercase">
+              {tool.footerTag || tool.badge || 'PRECISION UTILITY'}
+            </span>
           </div>
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="font-headline-lg-mobile text-headline-lg-mobile sm:font-headline-lg sm:text-headline-lg font-bold text-on-surface tracking-tight">
-                {tool.name}
-              </h1>
-              <span className="px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary font-label-sm font-semibold">
-                {tool.footerTag}
-              </span>
-            </div>
-            <p className="font-body-md text-body-md text-on-surface-variant mt-1 max-w-2xl">
-              {tool.description}
-            </p>
+
+          <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-none tracking-tight text-ink text-balance">
+            {tool.name}
+          </h1>
+
+          <p className="font-sans text-base text-ink-muted max-w-xl leading-relaxed text-pretty">
+            {tool.description}
+          </p>
+
+          <div
+            className={`inline-flex items-center gap-2 px-3 py-1 font-mono text-[11px] border ${
+              usesBackendPdf || usesBackendImage || usesBackendDoc
+                ? backendHealth
+                  ? 'bg-sage-tint border-sage/30 text-sage'
+                  : 'bg-primary-fixed border-signal text-signal-hover'
+                : 'bg-sage-tint border-sage/30 text-sage'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                usesBackendPdf || usesBackendImage || usesBackendDoc
+                  ? backendHealth
+                    ? 'bg-sage'
+                    : 'bg-signal'
+                  : 'bg-sage'
+              }`}
+            />
+            <span>
+              {usesBackendPdf || usesBackendImage || usesBackendDoc
+                ? backendHealth
+                  ? 'READY · PRIVATE & FREE'
+                  : 'TEMPORARILY OFFLINE'
+                : 'READY · PRIVATE & FREE'}
+            </span>
           </div>
         </div>
+      </section>
 
-        <Link
-          to="/all-tools-directory"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-body-sm font-medium transition-colors w-fit shrink-0"
-        >
-          <span className="material-symbols-outlined text-[17px]">apps</span>
-          <span>Switch Tool</span>
-        </Link>
-      </div>
-
-      {/* Main 12-Column Precision Workspace Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Main 12-Column Tactile Workspace */}
+      <div className="py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left 8 Columns: Staging, Interactive Page Grid & Output */}
         <div className="lg:col-span-8 space-y-6">
           {/* File Drop Zone */}
-          <div className="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 p-5">
+          <div className="bg-paper border-2 border-ink shadow-[6px_6px_0px_#141413] p-5">
             <div
               onDragEnter={(e) => {
                 e.preventDefault();
@@ -953,10 +928,10 @@ export default function ToolWorkspace({ tool }) {
                 setIsDragging(false);
                 if (e.dataTransfer?.files?.length) handleLocalFiles(e.dataTransfer.files);
               }}
-              className={`relative rounded-xl border-[1.5px] border-dashed transition-all py-8 px-6 flex flex-col items-center justify-center text-center cursor-pointer ${
+              className={`relative ruled-lines border border-dashed transition-all py-8 px-6 flex flex-col items-center justify-center text-center cursor-pointer ${
                 isDragging
-                  ? 'border-primary-container bg-primary-container/[0.06] shadow-[0_0_0_4px_rgba(37,99,235,0.08)]'
-                  : 'border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-low'
+                  ? 'border-signal bg-desk-dim/60'
+                  : 'border-ink/50 hover:border-ink'
               }`}
             >
               <input
@@ -972,35 +947,35 @@ export default function ToolWorkspace({ tool }) {
                   }
                 }}
               />
-              <div className="w-12 h-12 rounded-xl bg-surface-container-lowest shadow-sm text-primary-container flex items-center justify-center mb-3">
-                <span className="material-symbols-outlined text-[28px]">
-                  {uploadingLocal ? 'hourglass_top' : 'cloud_upload'}
+              <div className="w-12 h-12 bg-desk border border-ink text-signal flex items-center justify-center mb-3">
+                <span className="material-symbols-outlined text-[26px]">
+                  {uploadingLocal ? 'hourglass_top' : 'library_add'}
                 </span>
               </div>
-              <p className="font-body-md font-semibold text-on-surface">
+              <p className="font-serif text-2xl text-ink">
                 {uploadingLocal
                   ? 'Uploading & validating file…'
                   : files.length > 0 && tool.multiple
                   ? 'Drop additional files or click to append'
-                  : `Drop your file${tool.multiple ? 's' : ''} here or click to browse`}
+                  : `Drop your file${tool.multiple ? 's' : ''} here`}
               </p>
-              <p className="font-label-sm text-on-surface-variant mt-1 uppercase">
-                Accepts: {tool.accept || 'Any File'} • Auto-Purged in 60 Min
+              <p className="font-mono text-[11px] text-ink-muted mt-1 uppercase">
+                ACCEPTS: {tool.accept || 'ANY FILE'} · AUTO-PURGED IN 60 MIN
               </p>
               <div className="flex items-center gap-2 mt-4 relative z-20">
                 <button
                   type="button"
                   disabled={uploadingLocal}
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-4 py-2 rounded-lg bg-primary-container hover:bg-primary disabled:opacity-60 text-on-primary font-body-sm font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] inline-flex items-center gap-1.5 transition-all"
+                  className="px-5 py-2.5 bg-signal hover:bg-signal-hover disabled:opacity-60 text-on-signal border border-ink font-sans text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[18px]">add_circle</span>
+                  <span className="material-symbols-outlined text-[18px]">upload_file</span>
                   <span>Select File{tool.multiple ? 's' : ''}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setCloudModalProvider('Google Drive')}
-                  className="p-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant"
+                  className="p-2.5 bg-desk hover:bg-desk-dim border border-ink text-ink cursor-pointer"
                   title="Google Drive"
                 >
                   <span className="material-symbols-outlined text-[18px]">add_to_drive</span>
@@ -1008,7 +983,7 @@ export default function ToolWorkspace({ tool }) {
                 <button
                   type="button"
                   onClick={() => setCloudModalProvider('Dropbox')}
-                  className="p-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant"
+                  className="p-2.5 bg-desk hover:bg-desk-dim border border-ink text-ink cursor-pointer"
                   title="Dropbox"
                 >
                   <span className="material-symbols-outlined text-[18px]">folder_shared</span>
@@ -1107,6 +1082,34 @@ export default function ToolWorkspace({ tool }) {
             )}
           </div>
 
+          {/* Interactive Visual Overlay & Signature Editor (PDF or Image) */}
+          {effectiveId === 'insert-images-into-pdf' && files.length > 0 && (
+            <OverlayPositionEditor
+              baseType={isPdfFile(files[0].file || { name: files[0].name, type: files[0].type }) ? 'pdf' : 'image'}
+              baseImageUrl={files[0].previewUrl}
+              pdfPages={pdfPages}
+              loadingPdfPages={loadingPdfPages}
+              overlayImage={secondaryImages[0] || null}
+              position={stampPosition}
+              xPercent={stampX}
+              yPercent={stampY}
+              scalePercent={stampScale}
+              opacity={stampOpacity}
+              onChangePosition={({ position: nextPos, xPercent: nextX, yPercent: nextY }) => {
+                setStampPosition(nextPos);
+                if (typeof nextX === 'number') setStampX(nextX);
+                if (typeof nextY === 'number') setStampY(nextY);
+              }}
+              onChangeScale={(nextScale) => setStampScale(nextScale)}
+              onCreateDrawnSignature={async (sigFile) => {
+                await handleSecondaryImagesSelected([sigFile]);
+                setStampPosition('custom');
+                showToast('Drawn signature attached — drag to position it anywhere!', 'success');
+              }}
+              onRequestUploadOverlay={() => secondaryInputRef.current?.click()}
+            />
+          )}
+
           {/* Interactive Drag-and-Drop Reorder PDF Grid */}
           {effectiveId === 'reorder-pdf-pages' && files.length > 0 && (
             <ReorderPdfGrid
@@ -1136,7 +1139,7 @@ export default function ToolWorkspace({ tool }) {
                   </h2>
                   <p className="font-body-sm text-on-surface-variant">
                     {loadingPdfPages
-                      ? 'Rendering page previews via PyMuPDF…'
+                      ? 'Loading page previews…'
                       : `${pdfMeta?.pageCount || pdfPages.length} pages detected in ${files[0].name}`}
                   </p>
                 </div>
@@ -1430,22 +1433,22 @@ export default function ToolWorkspace({ tool }) {
 
           {/* Result & Instant Download Card */}
           {result && (
-            <div className="bg-surface-container-lowest rounded-2xl border border-[#10B981]/30 shadow-md p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-surface-container">
+            <div className="bg-paper border-2 border-ink shadow-[6px_6px_0px_#141413] p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-rule">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] text-[#065F46] flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-[22px]">download_done</span>
+                  <div className="w-10 h-10 bg-sage-tint border border-sage/40 text-sage flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[22px]">task_alt</span>
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-headline-md font-semibold text-on-surface">
+                      <h3 className="font-serif text-2xl text-ink">
                         Ready for Download
                       </h3>
-                      <span className="px-2 py-0.5 rounded bg-[#ECFDF5] text-[#065F46] font-label-sm font-semibold tabular-nums">
+                      <span className="px-2 py-0.5 bg-sage-tint border border-sage/30 text-sage font-mono text-xs font-bold tabular-nums">
                         {result.elapsedMs}ms
                       </span>
                     </div>
-                    <p className="font-body-sm text-on-surface-variant mt-0.5">{result.summary}</p>
+                    <p className="font-mono text-xs text-sage mt-0.5">{result.summary}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -1453,7 +1456,7 @@ export default function ToolWorkspace({ tool }) {
                     <a
                       href={result.downloadUrl}
                       download={result.filename}
-                      className="px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-body-md font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] inline-flex items-center gap-2 transition-all active:scale-[0.99]"
+                      className="px-5 py-2.5 bg-signal hover:bg-signal-hover text-on-signal border border-ink font-sans text-sm font-semibold inline-flex items-center gap-2 transition-colors"
                     >
                       <span className="material-symbols-outlined text-[19px]">download</span>
                       <span>Download {result.filename.split('.').pop().toUpperCase()}</span>
@@ -1462,7 +1465,7 @@ export default function ToolWorkspace({ tool }) {
                     <button
                       type="button"
                       onClick={() => triggerDownload(result.blob, result.filename)}
-                      className="px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-body-md font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.15)] inline-flex items-center gap-2 transition-all active:scale-[0.99]"
+                      className="px-5 py-2.5 bg-signal hover:bg-signal-hover text-on-signal border border-ink font-sans text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[19px]">download</span>
                       <span>Download {result.filename.split('.').pop().toUpperCase()}</span>
@@ -1471,7 +1474,7 @@ export default function ToolWorkspace({ tool }) {
                   <button
                     type="button"
                     onClick={handleDeleteOutput}
-                    className="px-3 py-2.5 rounded-lg bg-surface-container hover:bg-error-container hover:text-on-error-container text-on-surface-variant font-body-sm transition-colors"
+                    className="px-3 py-2.5 bg-desk hover:bg-desk-dim border border-ink text-ink font-mono text-xs transition-colors cursor-pointer"
                     title="Delete Now"
                   >
                     Delete Now
@@ -1591,19 +1594,13 @@ export default function ToolWorkspace({ tool }) {
 
         {/* Right 4 Columns: Configuration & Execution Panel */}
         <aside className="lg:col-span-4 space-y-5">
-          <div className="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 p-5 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-surface-container">
-              <span className="font-label-sm font-mono uppercase text-on-surface-variant font-semibold">
-                Operation Config
+          <div className="bg-paper border-2 border-ink shadow-[6px_6px_0px_#141413] p-5 space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-rule">
+              <span className="font-mono text-xs uppercase text-ink-muted font-bold">
+                TOOL OPTIONS
               </span>
-              <span className="font-label-sm text-primary font-semibold">
-                {usesBackendPdf
-                  ? 'PYTHON ENGINE'
-                  : usesBackendImage
-                  ? 'SHARP ENGINE'
-                  : tool.engine === 'local'
-                  ? 'LOCAL SANDBOX'
-                  : 'SERVER WORKER'}
+              <span className="font-mono text-xs text-signal font-bold">
+                READY
               </span>
             </div>
 
@@ -1612,9 +1609,9 @@ export default function ToolWorkspace({ tool }) {
                 <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 space-y-2">
                   <div className="flex items-center gap-2 text-on-surface font-body-md font-semibold">
                     <span className="material-symbols-outlined text-secondary text-[20px]">
-                      cloud_off
+                      schedule
                     </span>
-                    <span>Pending Backend Worker</span>
+                    <span>Coming Soon</span>
                   </div>
                   <p className="font-body-sm text-on-surface-variant leading-relaxed">
                     {tool.serverReason}
@@ -1931,6 +1928,7 @@ export default function ToolWorkspace({ tool }) {
                           <option value="top-center">Top Center</option>
                           <option value="top-left">Top Left</option>
                           <option value="center">Center</option>
+                          <option value="custom">Custom (Manual Drag)</option>
                         </select>
                       </label>
                     </div>
@@ -1945,7 +1943,7 @@ export default function ToolWorkspace({ tool }) {
                         max={85}
                         value={stampScale}
                         onChange={(e) => setStampScale(Number(e.target.value))}
-                        className="w-full mt-1 accent-[#2563eb]"
+                        className="w-full mt-1 accent-signal"
                       />
                     </label>
                     <label className="block font-body-sm font-medium text-on-surface">
@@ -1959,7 +1957,7 @@ export default function ToolWorkspace({ tool }) {
                         max={100}
                         value={stampOpacity}
                         onChange={(e) => setStampOpacity(Number(e.target.value))}
-                        className="w-full mt-1 accent-[#2563eb]"
+                        className="w-full mt-1 accent-signal"
                       />
                     </label>
                   </div>
@@ -2342,26 +2340,24 @@ export default function ToolWorkspace({ tool }) {
             )}
           </div>
 
-          {/* Mini Sandbox Security Assurance Card */}
-          <div className="rounded-2xl bg-surface-container-low p-5 space-y-2.5">
+          {/* Privacy Assurance Card */}
+          <div className="bg-paper border-2 border-ink shadow-[4px_4px_0px_#141413] p-5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-label-sm font-mono text-on-surface-variant">
-                RUNTIME ISOLATION
+              <span className="font-mono text-xs font-bold text-ink">
+                PRIVACY &amp; AUTO-DELETE
               </span>
-              <span className="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-sm font-semibold">
-                AUTO-PURGE
+              <span className="px-2 py-0.5 bg-sage-tint border border-sage/30 text-sage font-mono text-[11px] font-bold">
+                60 MIN
               </span>
             </div>
-            <p className="font-body-sm text-on-surface-variant leading-relaxed">
-              {usesBackendPdf
-                ? 'Processed via isolated Python PyMuPDF/pypdf workers with magic-byte verification, SHA-256 checksums, and automatic 60-minute disk purge.'
-                : 'Files are verified locally with zero watermarks and automatic temporary cleanup.'}
+            <p className="font-sans text-xs text-ink-muted leading-relaxed">
+              Your files are encrypted in transit, never watermarked, and automatically deleted after 60 minutes.
             </p>
             <Link
               to="/security-and-privacy"
-              className="inline-flex items-center gap-1 font-body-sm text-primary font-medium hover:underline"
+              className="inline-flex items-center gap-1 font-mono text-xs text-signal font-bold hover:underline"
             >
-              <span>Inspect Sandbox Architecture</span>
+              <span>LEARN ABOUT PRIVACY</span>
               <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
             </Link>
           </div>

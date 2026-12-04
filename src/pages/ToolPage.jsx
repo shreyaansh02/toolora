@@ -16,7 +16,7 @@ export default function ToolPage() {
         </div>
         <h1 className="font-headline-lg font-bold text-on-surface mb-2">Utility Not Found</h1>
         <p className="font-body-md text-on-surface-variant mb-6">
-          No tool matches "{toolId}". Browse our full directory to launch any supported engine.
+          No tool matches "{toolId}". Browse our full directory to open any available tool.
         </p>
         <Link
           to="/all-tools-directory"
